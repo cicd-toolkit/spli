@@ -4,12 +4,12 @@ Upload a package for an app and wait for its validation
 
 ### Synopsis
 
-Upload an app package as a new package of an app, then wait until Splunkbase
-has validated it. A package that passes becomes a release of the app.
+Upload an app package as a new package of an app, then wait until Splunkbase has
+validated it. A package that passes becomes a release of the app.
 
 The app must exist; "splunkbase app create --draft" creates one. This runs
-"presigned-url", the upload to the storage it names, "app upload" and
-"package validation" in one go.
+"presigned-url", the upload to the storage it names, "app upload" and "package
+validation" in one go.
 
 The validation result is printed. The command fails if the package is rejected.
 
@@ -32,13 +32,13 @@ spli splunkbase upload <app_id> <package> [flags]
 ### Options
 
 ```
-      --accept-agreement[=true|false]   accept the current Splunk Developer Agreement for the app, unless it has been accepted already (default true)
-  -h, --help[=true|false]               help for upload
-      --jsonpath string                 gjson path selecting what to print (default "@pretty")
-      --no-wait[=true|false]            print the package ID without waiting for the validation
+      --accept-agreement[=true|false]   Accept the current Splunk Developer Agreement for the app, unless it is accepted already (default true)
+  -h, --help[=true|false]               Show help for upload
+      --jsonpath string                 Part of the output to print, as a gjson path (default "@pretty")
+      --no-wait[=true|false]            Print the package ID without waiting for the validation
 ```
 
 ### SEE ALSO
 
-* [spli splunkbase](spli_splunkbase.md)	 - Work with Splunkbase
+* [spli splunkbase](spli_splunkbase.md)	 - Search, edit and publish apps on Splunkbase
 

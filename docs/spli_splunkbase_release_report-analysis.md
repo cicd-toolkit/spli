@@ -1,10 +1,11 @@
 ## spli splunkbase release report-analysis
 
-Get presigned link to AppInspect report analysis for a release valid for 1 hour
+Get a link to the analysis of a failed release
 
 ### Synopsis
 
-Get presigned link to AppInspect report analysis for a release valid for 1 hour. Only available for releases that failed AppInspect validation.
+Get a link, valid for one hour, to the analysis of a release's AppInspect
+report. Only releases that failed validation have one.
 
 GET /api/v2/apps/{app_id}/releases/{release_id}/report_analysis/
 
@@ -15,11 +16,11 @@ spli splunkbase release report-analysis <app_id> <release_id> [flags]
 ### Options
 
 ```
-  -h, --help[=true|false]   help for report-analysis
-      --jsonpath string     gjson path selecting what to print (default "@pretty")
+  -h, --help[=true|false]   Show help for report-analysis
+      --jsonpath string     Part of the output to print, as a gjson path (default "@pretty")
 ```
 
 ### SEE ALSO
 
-* [spli splunkbase release](spli_splunkbase_release.md)	 - Splunkbase release API
+* [spli splunkbase release](spli_splunkbase_release.md)	 - List, edit and download the releases of an app
 

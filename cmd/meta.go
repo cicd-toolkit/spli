@@ -35,6 +35,7 @@ func newUpdateCmd() *cobra.Command {
 	return &cobra.Command{
 		Use:   "update",
 		Short: "Check for a newer version of spli",
+		Long:  "Compare this version of spli with the latest release on GitHub and, if that one is newer, print the command that installs it. Nothing is installed.",
 		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			latest, err := latestRelease(cmd.Context(), latestReleaseURL)
@@ -86,6 +87,7 @@ func newDocsCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "docs",
 		Short: "Generate the command reference in Markdown",
+		Long:  "Write one Markdown page per command, with its description, usage and flags, to the directory given in --path.",
 		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			if info, err := os.Stat(path); err != nil || !info.IsDir() {
@@ -96,6 +98,7 @@ func newDocsCmd() *cobra.Command {
 			return doc.GenMarkdownTree(root, path)
 		},
 	}
-	cmd.Flags().StringVarP(&path, "path", "p", "docs", "existing directory to write the Markdown files to")
+	cmd.Flags().StringVarP(&path, "path", "p", "docs", "Existing directory to write the Markdown files to")
+	_ = cmd.MarkFlagDirname("path")
 	return cmd
 }

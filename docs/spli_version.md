@@ -9,10 +9,10 @@ spli version [flags]
 ### Options
 
 ```
-  -h, --help[=true|false]   help for version
+  -h, --help[=true|false]   Show help for version
 ```
 
 ### SEE ALSO
 
-* [spli](spli.md)	 - splunk cli
+* [spli](spli.md)	 - Command-line tool for Splunk, Splunkbase and AppInspect
 

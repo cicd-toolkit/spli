@@ -1,10 +1,14 @@
 ## spli splunkbase agreement accept
 
-Record the current user's acceptance of an app's Splunk Developer Agreement
+Accept an app's Developer Agreement as yourself
 
 ### Synopsis
 
-Record the current user's acceptance of an app's Splunk Developer Agreement.
+Record your own acceptance of the Splunk Developer Agreement for an app.
+<agreement_id> is the ID that "splunkbase agreement get" prints.
+
+Submitting an app needs the owner's acceptance instead: see "splunkbase
+agreement owner-accept".
 
 POST /api/v2/apps/{app_id}/agreements/{agreement_id}/accept/
 
@@ -15,11 +19,11 @@ spli splunkbase agreement accept <app_id> <agreement_id> [flags]
 ### Options
 
 ```
-  -h, --help[=true|false]   help for accept
-      --jsonpath string     gjson path selecting what to print (default "@pretty")
+  -h, --help[=true|false]   Show help for accept
+      --jsonpath string     Part of the output to print, as a gjson path (default "@pretty")
 ```
 
 ### SEE ALSO
 
-* [spli splunkbase agreement](spli_splunkbase_agreement.md)	 - Splunkbase agreement API
+* [spli splunkbase agreement](spli_splunkbase_agreement.md)	 - Read and accept the Splunk Developer Agreement
 

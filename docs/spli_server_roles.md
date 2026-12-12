@@ -13,11 +13,11 @@ spli server_roles [flags]
 ### Options
 
 ```
-  -h, --help[=true|false]   help for server_roles
-      --jsonpath string     gjson path selecting what to print (default "entry.0.content.server_roles|@pretty")
+  -h, --help[=true|false]   Show help for server_roles
+      --jsonpath string     Part of the output to print, as a gjson path (default "entry.0.content.server_roles|@pretty")
 ```
 
 ### SEE ALSO
 
-* [spli](spli.md)	 - splunk cli
+* [spli](spli.md)	 - Command-line tool for Splunk, Splunkbase and AppInspect
 

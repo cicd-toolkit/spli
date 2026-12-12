@@ -11,7 +11,11 @@ import (
 // rest calls the management API and returns the JSON reply. The management
 // port always speaks HTTPS.
 func (c *Client) rest(ctx context.Context, method, path string, form url.Values) ([]byte, error) {
-	target := "https://" + c.opts.Host + ":" + c.opts.AdminPort + path + "?output_mode=json"
+	separator := "?"
+	if strings.Contains(path, "?") {
+		separator = "&"
+	}
+	target := "https://" + c.opts.Host + ":" + c.opts.AdminPort + path + separator + "output_mode=json"
 	var body io.Reader
 	if form != nil {
 		body = strings.NewReader(form.Encode())
@@ -43,9 +47,10 @@ func (c *Client) RestartWebUI(ctx context.Context) ([]byte, error) {
 	return c.rest(ctx, http.MethodPost, "/services/server/control/restart_webui", nil)
 }
 
-// Apps lists the installed apps.
+// Apps lists the installed apps: all of them, where Splunk would return the
+// first 30 only.
 func (c *Client) Apps(ctx context.Context) ([]byte, error) {
-	return c.rest(ctx, http.MethodGet, "/services/apps/local", nil)
+	return c.rest(ctx, http.MethodGet, "/services/apps/local?count=0", nil)
 }
 
 // App returns one installed app.

@@ -1,10 +1,12 @@
 ## spli splunkbase release download
 
-Download a package for a given release
+Download a release's package
 
 ### Synopsis
 
-Download a package for a given release. The app can be identified by string app_id or numeric ID. The release can be identified by SemVer name (e.g. 1.0.0) or numeric ID. This endpoint will return a 302 redirect to the file's CDN URL if the download is successful.
+Download the package of a release and print the path it was saved to: its
+published file name in the current directory, or the file named with --output.
+<release_id> is the release's version, such as 1.0.0, or its number.
 
 GET /api/v2/apps/{app_id}/releases/{release_id}/download/
 
@@ -15,12 +17,12 @@ spli splunkbase release download <app_id> <release_id> [flags]
 ### Options
 
 ```
-  -h, --help[=true|false]   help for download
-      --lead string         Analytics consent (true, false)
+  -h, --help[=true|false]   Show help for download
+      --lead string         Your analytics consent for this download (true, false)
   -o, --output string       File to write the package to (default: its published file name)
 ```
 
 ### SEE ALSO
 
-* [spli splunkbase release](spli_splunkbase_release.md)	 - Splunkbase release API
+* [spli splunkbase release](spli_splunkbase_release.md)	 - List, edit and download the releases of an app
 

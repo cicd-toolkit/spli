@@ -4,7 +4,8 @@ Restart splunkd
 
 ### Synopsis
 
-Restart the Splunk server.
+Restart splunkd, the Splunk server, and with it Splunk Web. The command returns
+as soon as the restart is requested.
 
 ```
 spli restart [flags]
@@ -13,11 +14,11 @@ spli restart [flags]
 ### Options
 
 ```
-  -h, --help[=true|false]   help for restart
-      --jsonpath string     gjson path selecting what to print (default "@pretty")
+  -h, --help[=true|false]   Show help for restart
+      --jsonpath string     Part of the output to print, as a gjson path (default "@pretty")
 ```
 
 ### SEE ALSO
 
-* [spli](spli.md)	 - splunk cli
+* [spli](spli.md)	 - Command-line tool for Splunk, Splunkbase and AppInspect
 

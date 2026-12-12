@@ -1,10 +1,10 @@
 ## spli splunkbase categories
 
-List app categories available for browsing and filtering apps
+List the app categories
 
 ### Synopsis
 
-List app categories available for browsing and filtering apps.
+List the categories an app can be filed under, with their IDs.
 
 GET /api/v2/categories/
 
@@ -15,11 +15,11 @@ spli splunkbase categories [flags]
 ### Options
 
 ```
-  -h, --help[=true|false]   help for categories
-      --jsonpath string     gjson path selecting what to print (default "@pretty")
+  -h, --help[=true|false]   Show help for categories
+      --jsonpath string     Part of the output to print, as a gjson path (default "@pretty")
 ```
 
 ### SEE ALSO
 
-* [spli splunkbase](spli_splunkbase.md)	 - Work with Splunkbase
+* [spli splunkbase](spli_splunkbase.md)	 - Search, edit and publish apps on Splunkbase
 

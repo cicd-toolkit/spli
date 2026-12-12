@@ -1,10 +1,10 @@
 ## spli splunkbase release validation-status
 
-Get the AppInspect validation status for a release
+Show a release's AppInspect validation status
 
 ### Synopsis
 
-Get the AppInspect validation status for a release.
+Show whether the AppInspect validation of a release succeeded.
 
 GET /api/v2/apps/{app_id}/releases/{release_id}/validation_status/
 
@@ -15,11 +15,11 @@ spli splunkbase release validation-status <app_id> <release_id> [flags]
 ### Options
 
 ```
-  -h, --help[=true|false]   help for validation-status
-      --jsonpath string     gjson path selecting what to print (default "@pretty")
+  -h, --help[=true|false]   Show help for validation-status
+      --jsonpath string     Part of the output to print, as a gjson path (default "@pretty")
 ```
 
 ### SEE ALSO
 
-* [spli splunkbase release](spli_splunkbase_release.md)	 - Splunkbase release API
+* [spli splunkbase release](spli_splunkbase_release.md)	 - List, edit and download the releases of an app
 

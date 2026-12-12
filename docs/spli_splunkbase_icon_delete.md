@@ -1,10 +1,11 @@
 ## spli splunkbase icon delete
 
-Remove an app's icon image
+Remove an app's icon
 
 ### Synopsis
 
-Remove an app's icon image. By default, an app's icon is extracted from its package during validation - this removes it without replacing it.
+Remove an app's icon without replacing it. By default the icon comes from the
+app's package.
 
 DELETE /api/v2/apps/{app_id}/icon/
 
@@ -15,11 +16,11 @@ spli splunkbase icon delete <app_id> [flags]
 ### Options
 
 ```
-  -h, --help[=true|false]   help for delete
-      --jsonpath string     gjson path selecting what to print (default "@pretty")
+  -h, --help[=true|false]   Show help for delete
+      --jsonpath string     Part of the output to print, as a gjson path (default "@pretty")
 ```
 
 ### SEE ALSO
 
-* [spli splunkbase icon](spli_splunkbase_icon.md)	 - Splunkbase icon API
+* [spli splunkbase icon](spli_splunkbase_icon.md)	 - Upload or remove an app's icon
 

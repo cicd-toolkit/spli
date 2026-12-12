@@ -1,10 +1,10 @@
 ## spli splunkbase app owner update
 
-Update fields that only the app owner can change
+Offer an app to a new owner, sent as PATCH
 
 ### Synopsis
 
-Update fields that only the app owner can change.
+The same as "splunkbase app owner set"; the API accepts both methods.
 
 PATCH /api/v2/apps/{app_id}/owner_update/
 
@@ -16,12 +16,12 @@ spli splunkbase app owner update <app_id> [flags]
 
 ```
       --created-by string   Username of the user to transfer ownership to
-      --data string         Body fields as a JSON object, or @file to read it from a file; flags override it
-  -h, --help[=true|false]   help for update
-      --jsonpath string     gjson path selecting what to print (default "@pretty")
+      --data string         Body fields as a JSON object, or @file to read them from a file; flags override them
+  -h, --help[=true|false]   Show help for update
+      --jsonpath string     Part of the output to print, as a gjson path (default "@pretty")
 ```
 
 ### SEE ALSO
 
-* [spli splunkbase app owner](spli_splunkbase_app_owner.md)	 - Splunkbase app owner API
+* [spli splunkbase app owner](spli_splunkbase_app_owner.md)	 - Offer an app to a new owner
 

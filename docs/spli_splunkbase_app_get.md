@@ -1,10 +1,11 @@
 ## spli splunkbase app get
 
-Get app details by app_id (string) or numeric ID
+Show an app
 
 ### Synopsis
 
-Get app details by app_id (string) or numeric ID. Editors/owners receive additional editor-only fields in the response.
+Show an app's details. <app_id> is the app's ID, either its name, such as
+Splunk_TA_windows, or its number. Editors and owners of the app see more fields.
 
 GET /api/v2/apps/{app_id}/
 
@@ -15,11 +16,11 @@ spli splunkbase app get <app_id> [flags]
 ### Options
 
 ```
-  -h, --help[=true|false]   help for get
-      --jsonpath string     gjson path selecting what to print (default "@pretty")
+  -h, --help[=true|false]   Show help for get
+      --jsonpath string     Part of the output to print, as a gjson path (default "@pretty")
 ```
 
 ### SEE ALSO
 
-* [spli splunkbase app](spli_splunkbase_app.md)	 - Splunkbase app API
+* [spli splunkbase app](spli_splunkbase_app.md)	 - Create, edit and publish apps
 

@@ -19,9 +19,18 @@ var semverPattern = regexp.MustCompile(`\d+\.\d+\.\d+`)
 // string and commit the git revision it was built from.
 func NewRootCmd(version, commit string) *cobra.Command {
 	root := &cobra.Command{
-		Use:     "spli",
-		Short:   "splunk cli",
-		Long:    "spli runs commands against a Splunk instance, Splunkbase and AppInspect.",
+		Use:   "spli",
+		Short: "Command-line tool for Splunk, Splunkbase and AppInspect",
+		Long: `spli manages a Splunk instance, publishes apps on Splunkbase and validates
+them with AppInspect.
+
+"spli configure" stores the instance and its account. Commands that print JSON
+take --jsonpath, a gjson path (https://github.com/tidwall/gjson) selecting what
+to print.`,
+		Example: `  spli configure
+  spli app list
+  spli serverinfo --jsonpath entry.0.content.version
+  spli splunkbase search aws`,
 		Version: fmt.Sprintf("%s (Git SHA %s)", semverPattern.FindString(version), commit),
 		Args:    cobra.NoArgs,
 		// Errors are printed once, by Execute.
@@ -33,8 +42,6 @@ func NewRootCmd(version, commit string) *cobra.Command {
 			fmt.Fprintln(cmd.OutOrStdout(), "Welcome to Splunk CLI")
 		},
 	}
-	root.CompletionOptions.DisableDefaultCmd = true
-
 	root.AddCommand(
 		newConfigureCmd(),
 		newProfileCmd(),
@@ -52,6 +59,8 @@ func NewRootCmd(version, commit string) *cobra.Command {
 		newVersionCmd(),
 		newDocsCmd(),
 	)
+	finishHelp(root)
+	finishCompletions(root)
 	return root
 }
 
@@ -87,7 +96,7 @@ func splunkClient() (*splunk.Client, error) {
 
 // addJSONPath adds the --jsonpath flag, which selects what printJSON prints.
 func addJSONPath(cmd *cobra.Command, defaultPath string) {
-	cmd.Flags().String("jsonpath", defaultPath, "gjson path selecting what to print")
+	cmd.Flags().String("jsonpath", defaultPath, "Part of the output to print, as a gjson path")
 }
 
 // printJSON prints the part of a JSON document selected by --jsonpath.

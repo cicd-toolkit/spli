@@ -1,10 +1,11 @@
 ## spli splunkbase licenses
 
-Return the OSS and third-party licenses applicable to the requesting user
+List the licenses an app can use
 
 ### Synopsis
 
-Return the OSS and third-party licenses applicable to the requesting user. The specific set of licenses returned depends on the user's account.
+List the open-source and third-party licenses you can pick for an app. The set
+depends on your account.
 
 GET /api/v2/licenses/
 
@@ -15,11 +16,11 @@ spli splunkbase licenses [flags]
 ### Options
 
 ```
-  -h, --help[=true|false]   help for licenses
-      --jsonpath string     gjson path selecting what to print (default "@pretty")
+  -h, --help[=true|false]   Show help for licenses
+      --jsonpath string     Part of the output to print, as a gjson path (default "@pretty")
 ```
 
 ### SEE ALSO
 
-* [spli splunkbase](spli_splunkbase.md)	 - Work with Splunkbase
+* [spli splunkbase](spli_splunkbase.md)	 - Search, edit and publish apps on Splunkbase
 

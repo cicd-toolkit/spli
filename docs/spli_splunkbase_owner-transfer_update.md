@@ -1,10 +1,17 @@
 ## spli splunkbase owner-transfer update
 
-Respond to an app-ownership transfer request
+Accept or cancel a request to take over an app
 
 ### Synopsis
 
-Respond to an app-ownership transfer request. Send event as: accept - accept the transfer. Only the user it is addressed to can do this. You become the app's owner, and the previous owner becomes an editor.cancel - decline the request (the user it is addressed to) or withdraw it (the app's owner).Only pending requests can be changed; responding to one that was already accepted or cancelled fails. The app owner can find a pending request's ID in pending_owner_transfer_event in the app details.
+Answer a request to transfer an app's ownership, with --event:
+
+  accept  take the app over; only the user it is offered to can do this,
+          and the previous owner becomes an editor
+  cancel  decline the request, or withdraw it as the app's owner
+
+Only a pending request can be answered. "splunkbase owner-transfer list" shows
+the requests and their IDs.
 
 PATCH /api/v2/owner_transfers/{owner_transfer_id}/
 
@@ -15,13 +22,13 @@ spli splunkbase owner-transfer update <owner_transfer_id> [flags]
 ### Options
 
 ```
-      --data string         Body fields as a JSON object, or @file to read it from a file; flags override it
-      --event string        Your response to the request: accept or cancel. create is not accepted (create, cancel, accept)
-  -h, --help[=true|false]   help for update
-      --jsonpath string     gjson path selecting what to print (default "@pretty")
+      --data string         Body fields as a JSON object, or @file to read them from a file; flags override them
+      --event string        Your answer to the request (accept, cancel)
+  -h, --help[=true|false]   Show help for update
+      --jsonpath string     Part of the output to print, as a gjson path (default "@pretty")
 ```
 
 ### SEE ALSO
 
-* [spli splunkbase owner-transfer](spli_splunkbase_owner-transfer.md)	 - Splunkbase owner-transfer API
+* [spli splunkbase owner-transfer](spli_splunkbase_owner-transfer.md)	 - Answer requests to take over an app
 

@@ -5,6 +5,20 @@ and with AppInspect.
 
 ## Install
 
+With [Homebrew](https://brew.sh), on macOS or Linux:
+
+```
+brew tap cicd-toolkit/spli https://github.com/cicd-toolkit/spli
+brew trust cicd-toolkit/spli      # Homebrew 7 and later: allow this tap
+brew install spli
+```
+
+This builds spli from the released source, which takes a moment the first
+time because Homebrew fetches Go for it, and installs the shell completions.
+`brew upgrade spli` moves to a newer release.
+
+Or download the released binary:
+
 ```
 curl -sSL https://raw.githubusercontent.com/cicd-toolkit/spli/master/scripts/install | bash
 ```
@@ -52,6 +66,33 @@ $ spli serverinfo --jsonpath entry.0.content.version
 ```
 
 The full reference is in [docs](./docs/spli.md).
+
+## Shell completion
+
+`spli completion <shell>` prints a completion script for bash, zsh, fish or
+PowerShell. Install it once, then start a new shell:
+
+```
+$ spli completion zsh > "${fpath[1]}/_spli"                             # zsh
+$ spli completion bash > "$(brew --prefix)/etc/bash_completion.d/spli"  # bash on macOS
+$ spli completion bash | sudo tee /etc/bash_completion.d/spli           # bash on Linux
+$ spli completion fish > ~/.config/fish/completions/spli.fish           # fish
+```
+
+bash needs the `bash-completion` package. `spli completion <shell> --help` has
+the details for each shell, including how to load it in the current session.
+
+Tab completes commands and flags, and the values spli knows:
+
+```
+$ spli profile <Tab>                              # dev  prod
+$ spli app info <Tab>                             # the apps installed on the instance
+$ spli app upload <Tab>                           # .tgz, .tar.gz, .spl and .zip files
+$ spli sb app stats 1234 --chart-type <Tab>       # bar  donut
+```
+
+Completing an installed app asks the instance of the active profile, and
+offers nothing if it does not answer within three seconds.
 
 ## Configuration
 
