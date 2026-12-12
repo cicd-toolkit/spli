@@ -1,10 +1,10 @@
 ## spli bump
 
-bump
+Bump the static asset version
 
 ### Synopsis
 
-bump
+Increment the version of Splunk Web's static assets, like the /_bump page, so browsers reload cached JavaScript and CSS.
 
 ```
 spli bump [flags]
@@ -13,7 +13,7 @@ spli bump [flags]
 ### Options
 
 ```
-  -h, --help   help for bump
+  -h, --help[=true|false]   help for bump
 ```
 
 ### SEE ALSO

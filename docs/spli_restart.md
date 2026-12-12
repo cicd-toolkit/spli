@@ -1,10 +1,10 @@
 ## spli restart
 
-restart
+Restart splunkd
 
 ### Synopsis
 
-restart
+Restart the Splunk server.
 
 ```
 spli restart [flags]
@@ -13,7 +13,8 @@ spli restart [flags]
 ### Options
 
 ```
-  -h, --help   help for restart
+  -h, --help[=true|false]   help for restart
+      --jsonpath string     gjson path selecting what to print (default "@pretty")
 ```
 
 ### SEE ALSO

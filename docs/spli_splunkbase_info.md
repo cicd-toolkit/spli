@@ -1,22 +1,25 @@
 ## spli splunkbase info
 
-info
+Get app details by app_id (string) or numeric ID
 
 ### Synopsis
 
-This command allows you get info from for an App
+Get app details by app_id (string) or numeric ID. Editors/owners receive additional editor-only fields in the response.
+
+GET /api/v2/apps/{app_id}/
 
 ```
-spli splunkbase info [flags]
+spli splunkbase info <app_id> [flags]
 ```
 
 ### Options
 
 ```
-  -h, --help   help for info
+  -h, --help[=true|false]   help for info
+      --jsonpath string     gjson path selecting what to print (default "@pretty")
 ```
 
 ### SEE ALSO
 
-* [spli splunkbase](spli_splunkbase.md)	 - splunkbase
+* [spli splunkbase](spli_splunkbase.md)	 - Work with Splunkbase
 

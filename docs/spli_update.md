@@ -1,10 +1,6 @@
 ## spli update
 
-update
-
-### Synopsis
-
-check if there is a new version of the cli
+Check for a newer version of spli
 
 ```
 spli update [flags]
@@ -13,7 +9,7 @@ spli update [flags]
 ### Options
 
 ```
-  -h, --help   help for update
+  -h, --help[=true|false]   help for update
 ```
 
 ### SEE ALSO

@@ -1,13 +1,14 @@
-FROM golang:1.23 as build
+FROM golang:1.26 AS build
 
 WORKDIR /go/src/app
+COPY go.mod go.sum ./
+RUN go mod download
 COPY . .
 
-RUN go mod download
-RUN go vet -v
-RUN go test -v
+RUN go vet ./...
+RUN go test ./...
 
-RUN CGO_ENABLED=0 go build -o /go/bin/app
+RUN CGO_ENABLED=0 go build -o /go/bin/app .
 
 FROM gcr.io/distroless/static-debian12
 

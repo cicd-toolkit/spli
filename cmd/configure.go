@@ -1,66 +1,126 @@
 package cmd
 
 import (
-	"log"
+	"fmt"
+	"os"
+	"strings"
 
-	config "github.com/cicd-toolkit/spli/pkg/config_manager"
+	"github.com/cicd-toolkit/spli/pkg/config"
 	"github.com/spf13/cobra"
 )
 
-type LoginData struct {
-	Host     string `json:"host"`
-	Username string `json:"username"`
-	Password string `json:"password"`
+// setting is one value `spli configure` stores in a profile.
+type setting struct {
+	key          string   // name in the config file
+	flag         string   // command-line flag
+	env          []string // environment variables that answer the prompt
+	prompt       string
+	defaultValue string
+	secret       bool
 }
 
-// Variables to hold the flag values
-var host, username, password, profileName, adminPort, webPort, webProto string
-
-var configureCmd = &cobra.Command{
-	Use:   "configure",
-	Short: "configure with Host, username, and password",
-	Long:  `This command allows you to configure Host, username, and password.`,
-	Run: func(cmd *cobra.Command, args []string) {
-
-		host = GetInputWithDefault("SPLUNK_HOST", "Host", "localhost")
-		username = GetInputWithDefault("SPLUNK_USERNAME", "Username", "admin")
-		password = GetInputWithDefault("SPLUNK_PASSWORD", "Password", "admin")
-		adminPort = GetInputWithDefault("SPLUNK_ADMINPORT", "admin port", "8089")
-		webPort = GetInputWithDefault("SPLUNK_PORT", "web port", "8000")
-		webProto = GetInputWithDefault("SPLUNK_PROTO", "protocol", "http")
-
-		cfg, err := config.NewConfig()
-
-		if err != nil {
-			log.Fatalf("Error initializing config: %v", err)
-		}
-		if profileName == "" {
-			profileName = cfg.GetString("", "active_profile")
-		}
-		if profileName == "" {
-			profileName = "default"
-		}
-
-		_ = cfg.SetString(profileName, "host", host)
-		_ = cfg.SetString(profileName, "username", username)
-		_ = cfg.SetString(profileName, "password", password)
-		_ = cfg.SetString(profileName, "admin_port", adminPort)
-		_ = cfg.SetString(profileName, "web_port", webPort)
-		_ = cfg.SetString(profileName, "protocol", webProto)
-
-		cmd.Print("Done")
-
-	},
+var profileSettings = []setting{
+	{key: "host", flag: "host", env: []string{"SPLUNK_HOST"}, prompt: "Host", defaultValue: "localhost"},
+	{key: "username", flag: "username", env: []string{"SPLUNK_USERNAME"}, prompt: "Username", defaultValue: "admin"},
+	{key: "password", flag: "password", env: []string{"SPLUNK_PASSWORD"}, prompt: "Password", defaultValue: "admin", secret: true},
+	{key: "admin_port", flag: "adminport", env: []string{"SPLUNK_ADMIN_PORT", "SPLUNK_ADMINPORT"}, prompt: "admin port", defaultValue: "8089"},
+	{key: "web_port", flag: "webport", env: []string{"SPLUNK_WEB_PORT", "SPLUNK_PORT"}, prompt: "web port", defaultValue: "8000"},
+	{key: "protocol", flag: "webproto", env: []string{"SPLUNK_PROTOCOL", "SPLUNK_PROTO"}, prompt: "protocol", defaultValue: "http"},
 }
 
-func init() {
-	rootCmd.AddCommand(configureCmd)
+func newConfigureCmd() *cobra.Command {
+	var profile string
+	cmd := &cobra.Command{
+		Use:   "configure",
+		Short: "Configure the host and account of a Splunk instance",
+		Long: `Store the host, ports and account of a Splunk instance in a profile of
+~/.spli/config.
 
-	configureCmd.Flags().StringVarP(&host, "host", "", "", "splunk host")
-	configureCmd.Flags().StringVarP(&username, "username", "", "", "Username for login")
-	configureCmd.Flags().StringVarP(&password, "password", "", "", "Password for login")
-	configureCmd.Flags().StringVarP(&adminPort, "adminport", "", "", "admin Port")
-	configureCmd.Flags().StringVarP(&webPort, "webport", "", "", "web Port")
-	configureCmd.Flags().StringVarP(&webProto, "webproto", "", "", "web Protocol")
-	configureCmd.Flags().StringVarP(&profileName, "profile", "p", "", "profile name")
+Each value is taken from its flag, else from its environment variable, else
+asked for interactively.`,
+		Args: cobra.NoArgs,
+		RunE: func(cmd *cobra.Command, _ []string) error {
+			cfg, err := config.Load()
+			if err != nil {
+				return err
+			}
+			if profile == "" {
+				profile = cfg.ActiveProfile()
+			}
+
+			for _, s := range profileSettings {
+				value, err := resolveSetting(cmd, s)
+				if err != nil {
+					return err
+				}
+				if err := cfg.Set(profile, s.key, value); err != nil {
+					return err
+				}
+			}
+			_, err = fmt.Fprintln(cmd.OutOrStdout(), "Done")
+			return err
+		},
+	}
+
+	for _, s := range profileSettings {
+		cmd.Flags().String(s.flag, "", fmt.Sprintf("%s (default %q)", s.prompt, s.defaultValue))
+	}
+	cmd.Flags().StringVarP(&profile, "profile", "p", "", "profile to configure (default: the active profile)")
+	return cmd
+}
+
+// resolveSetting returns a setting's value from its flag, its environment
+// variables, or a prompt, in that order.
+func resolveSetting(cmd *cobra.Command, s setting) (string, error) {
+	if cmd.Flags().Changed(s.flag) {
+		return cmd.Flags().GetString(s.flag)
+	}
+	for _, name := range s.env {
+		if value := os.Getenv(name); value != "" {
+			return value, nil
+		}
+	}
+	if !s.secret {
+		return promptDefault(cmd, s.prompt, s.defaultValue)
+	}
+	secret, err := promptSecret(cmd, fmt.Sprintf("%s [default %s]", s.prompt, s.defaultValue))
+	if err != nil {
+		return "", err
+	}
+	if secret == "" {
+		return s.defaultValue, nil
+	}
+	return secret, nil
+}
+
+func newProfileCmd() *cobra.Command {
+	return &cobra.Command{
+		Use:   "profile [name]",
+		Short: "Show or set the active profile",
+		Long:  "Without an argument, list the profiles and mark the active one. With a profile name, make it the active profile.",
+		Args:  cobra.MaximumNArgs(1),
+		RunE: func(cmd *cobra.Command, args []string) error {
+			cfg, err := config.Load()
+			if err != nil {
+				return err
+			}
+			out := cmd.OutOrStdout()
+			if len(args) == 0 {
+				active := cfg.ActiveProfile()
+				for _, name := range cfg.Profiles() {
+					marker := " "
+					if name == active {
+						marker = "*"
+					}
+					fmt.Fprintln(out, marker, name)
+				}
+				return nil
+			}
+			if err := cfg.SetActiveProfile(args[0]); err != nil {
+				return fmt.Errorf("%w (configured: %s)", err, strings.Join(cfg.Profiles(), ", "))
+			}
+			_, err = fmt.Fprintln(out, "Active profile :", args[0])
+			return err
+		},
+	}
 }

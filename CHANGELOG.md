@@ -3,6 +3,27 @@
 All notable changes are documented in this file
 
 
+## 2.0.0
+
+Rewrite of the internals. Commands, flags and `~/.spli/config` stay compatible;
+the changes below are the ones a script could notice.
+
+- a failed call now exits with an error and Splunk's message instead of printing the error body and exiting 0
+- results are printed on stdout (some commands used stderr), each followed by a newline
+- `app upload` reports whether Splunk accepted the package; new `--upgrade` flag to overwrite an installed app
+- `bump`, `refresh` and `app upload` print their result without the HTTP debug output
+- `messsage` is now `messages` (`messsage`, `message` and `msg` remain as aliases)
+- `configure` honours its flags; `profile` without argument lists the profiles
+- `--jsonpath` on the `app` and `restart` commands
+- `splunkbase`: one command per endpoint of the Splunkbase v2 API; `search` uses it, as the v3 suggestions API it called is gone
+- new `inspect` command: AppInspect API validation of an app package
+- `splunkbase setup` credentials are now found by the commands that need them
+- `~/.spli/config` is written with owner-only permissions and no longer created or rewritten by read-only commands
+- `update` verifies GitHub's TLS certificate
+- `docs --path` defaults to `docs` instead of `/tmp`
+- Go 1.26, dependencies updated; `resty`, `helm`, `x/crypto`, `yaml.v2` and `semver` dropped
+- unit tests run without a Splunk instance; integration tests run when `SPLUNK_VERSION` is set
+
 ## 1.0.12
 
 - update unittest with multiple version

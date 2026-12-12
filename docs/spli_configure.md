@@ -1,10 +1,14 @@
 ## spli configure
 
-configure with Host, username, and password
+Configure the host and account of a Splunk instance
 
 ### Synopsis
 
-This command allows you to configure Host, username, and password.
+Store the host, ports and account of a Splunk instance in a profile of
+~/.spli/config.
+
+Each value is taken from its flag, else from its environment variable, else
+asked for interactively.
 
 ```
 spli configure [flags]
@@ -13,14 +17,14 @@ spli configure [flags]
 ### Options
 
 ```
-      --adminport string   admin Port
-  -h, --help               help for configure
-      --host string        splunk host
-      --password string    Password for login
-  -p, --profile string     profile name
-      --username string    Username for login
-      --webport string     web Port
-      --webproto string    web Protocol
+      --adminport string    admin port (default "8089")
+  -h, --help[=true|false]   help for configure
+      --host string         Host (default "localhost")
+      --password string     Password (default "admin")
+  -p, --profile string      profile to configure (default: the active profile)
+      --username string     Username (default "admin")
+      --webport string      web port (default "8000")
+      --webproto string     protocol (default "http")
 ```
 
 ### SEE ALSO

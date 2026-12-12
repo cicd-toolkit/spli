@@ -1,10 +1,10 @@
 ## spli serverinfo
 
-serverinfo
+Show the instance's server information
 
 ### Synopsis
 
-serverinfo
+Print the server/info entry of the instance: version, roles, licence, hardware.
 
 ```
 spli serverinfo [flags]
@@ -13,7 +13,8 @@ spli serverinfo [flags]
 ### Options
 
 ```
-  -h, --help   help for serverinfo
+  -h, --help[=true|false]   help for serverinfo
+      --jsonpath string     gjson path selecting what to print (default "@pretty")
 ```
 
 ### SEE ALSO

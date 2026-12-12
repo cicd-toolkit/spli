@@ -1,10 +1,10 @@
 ## spli restartui
 
-restartui
+Restart Splunk Web
 
 ### Synopsis
 
-restartui
+Restart Splunk Web only, leaving splunkd running.
 
 ```
 spli restartui [flags]
@@ -13,7 +13,8 @@ spli restartui [flags]
 ### Options
 
 ```
-  -h, --help   help for restartui
+  -h, --help[=true|false]   help for restartui
+      --jsonpath string     gjson path selecting what to print (default "@pretty")
 ```
 
 ### SEE ALSO
