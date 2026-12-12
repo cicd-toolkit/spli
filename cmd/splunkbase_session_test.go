@@ -233,16 +233,19 @@ func TestSplunkbaseSession_IsForgotten(t *testing.T) {
 	})
 }
 
-// A home directory that cannot be written to costs a login per command, no more.
+// A session that cannot be stored costs a login per command, no more. A
+// directory stands where the file should be: that stops even root, which the
+// tests run as when the Docker image is built.
 func TestSplunkbaseSession_ThatCannotBeStored(t *testing.T) {
 	s := newSBSessions(t)
-	dir := filepath.Join(s.home, ".spli")
-	require.NoError(t, os.Mkdir(dir, 0o500))
-	t.Cleanup(func() { _ = os.Chmod(dir, 0o700) }) // so that the test's files can be removed
+	require.NoError(t, os.MkdirAll(filepath.Join(s.file(), "in the way"), 0o700))
 
 	for range 2 {
 		_, err := run(t, "", "splunkbase", "whoami")
 		require.NoError(t, err)
 		assert.Equal(t, []string{sbLoginRequest, sbWhoamiRequest}, s.calls())
 	}
+	leftovers, err := filepath.Glob(filepath.Join(s.home, ".spli", ".splunkbase-session-*"))
+	require.NoError(t, err)
+	assert.Empty(t, leftovers, "the file written aside is removed when it cannot be moved into place")
 }
