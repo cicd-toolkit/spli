@@ -4,7 +4,7 @@ splunk cli
 
 ### Synopsis
 
-splunk cli
+spli runs commands against a Splunk instance, Splunkbase and AppInspect.
 
 ```
 spli [flags]
@@ -13,23 +13,24 @@ spli [flags]
 ### Options
 
 ```
-  -h, --help   help for spli
+  -h, --help[=true|false]   help for spli
 ```
 
 ### SEE ALSO
 
-* [spli app](spli_app.md)	 - app
-* [spli bump](spli_bump.md)	 - bump
-* [spli configure](spli_configure.md)	 - configure with Host, username, and password
-* [spli docs](spli_docs.md)	 - Generate document in MarkDown format
-* [spli messsage](spli_messsage.md)	 - messsage
-* [spli profile](spli_profile.md)	 - configure profile
-* [spli refresh](spli_refresh.md)	 - refresh
-* [spli restart](spli_restart.md)	 - restart
-* [spli restartui](spli_restartui.md)	 - restartui
-* [spli server_roles](spli_server_roles.md)	 - server_roles
-* [spli serverinfo](spli_serverinfo.md)	 - serverinfo
-* [spli splunkbase](spli_splunkbase.md)	 - splunkbase
-* [spli update](spli_update.md)	 - update
-* [spli version](spli_version.md)	 - version
+* [spli app](spli_app.md)	 - Manage the apps installed on the instance
+* [spli bump](spli_bump.md)	 - Bump the static asset version
+* [spli configure](spli_configure.md)	 - Configure the host and account of a Splunk instance
+* [spli docs](spli_docs.md)	 - Generate the command reference in Markdown
+* [spli inspect](spli_inspect.md)	 - Run Splunk AppInspect API validation
+* [spli messages](spli_messages.md)	 - Show the system messages
+* [spli profile](spli_profile.md)	 - Show or set the active profile
+* [spli refresh](spli_refresh.md)	 - Reload configuration without restarting
+* [spli restart](spli_restart.md)	 - Restart splunkd
+* [spli restartui](spli_restartui.md)	 - Restart Splunk Web
+* [spli server_roles](spli_server_roles.md)	 - Show the instance's server roles
+* [spli serverinfo](spli_serverinfo.md)	 - Show the instance's server information
+* [spli splunkbase](spli_splunkbase.md)	 - Work with Splunkbase
+* [spli update](spli_update.md)	 - Check for a newer version of spli
+* [spli version](spli_version.md)	 - Print the version of spli
 

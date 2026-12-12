@@ -1,20 +1,23 @@
 APP_NAME := spli
-SRC_DIR := .
 GO := go
 
-# Commands
+.PHONY: all build docs test lint fmt vet clean release
+
 all: build docs test
 
 build: clean fmt
 	@echo "Building the binary..."
-	$(GO) build -o $(APP_NAME) $(SRC_DIR)
+	$(GO) build -o $(APP_NAME) .
 
+# Regenerate the command reference from the commands themselves.
 docs: build
 	@echo "Building docs"
 	@rm -rf ./docs/
 	@mkdir ./docs
 	@./$(APP_NAME) docs --path ./docs
 
+# Unit tests always run. The integration tests in cmd/integration_test.go run
+# too when SPLUNK_VERSION names the version of the configured Splunk instance.
 test:
 	@echo "Running tests..."
 	$(GO) test ./... -v
@@ -38,4 +41,4 @@ vet:
 
 lint:
 	@echo "Linting the code..."
-	@golint ./...
+	@golangci-lint run ./...

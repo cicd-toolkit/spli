@@ -1,19 +1,19 @@
 ## spli profile
 
-configure profile
+Show or set the active profile
 
 ### Synopsis
 
-This command allows you to set the active profile.
+Without an argument, list the profiles and mark the active one. With a profile name, make it the active profile.
 
 ```
-spli profile [flags]
+spli profile [name] [flags]
 ```
 
 ### Options
 
 ```
-  -h, --help   help for profile
+  -h, --help[=true|false]   help for profile
 ```
 
 ### SEE ALSO

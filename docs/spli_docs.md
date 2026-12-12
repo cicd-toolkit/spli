@@ -1,6 +1,6 @@
 ## spli docs
 
-Generate document in MarkDown format
+Generate the command reference in Markdown
 
 ```
 spli docs [flags]
@@ -9,8 +9,8 @@ spli docs [flags]
 ### Options
 
 ```
-  -h, --help          help for docs
-  -p, --path string   destination path of generated markdown documents (default "/tmp")
+  -h, --help[=true|false]   help for docs
+  -p, --path string         existing directory to write the Markdown files to (default "docs")
 ```
 
 ### SEE ALSO
