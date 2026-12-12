@@ -20,7 +20,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: "checkout"
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
@@ -37,8 +37,10 @@ jobs:
         run: |
           ls -lah .
 
+      # Only a pull request that names a new version releases: validate.sh
+      # sets RELEASE.
       - name: release
-        if: github.event.pull_request.merged == true && github.event.pull_request.base.ref == 'master'
+        if: github.event.pull_request.merged == true && github.event.pull_request.base.ref == 'master' && env.RELEASE == 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -54,8 +56,8 @@ jobs:
           git config --global user.name "autobump"
           git tag $IMAGEVERSION
 
-      - uses: goreleaser/goreleaser-action@v6          # run goreleaser
-        if: github.event.pull_request.merged == true && github.event.pull_request.base.ref == 'master'
+      - uses: goreleaser/goreleaser-action@v7          # run goreleaser
+        if: github.event.pull_request.merged == true && github.event.pull_request.base.ref == 'master' && env.RELEASE == 'true'
         with:
           version: '~> v2'
           args: release --clean --release-notes release_description.md

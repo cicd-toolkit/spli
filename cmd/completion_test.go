@@ -167,6 +167,8 @@ func TestCompletion_Files(t *testing.T) {
 		{[]string{"splunkbase", "icon", "upload", "10886", "--file", ""}, nil, anyFile},
 		{[]string{"splunkbase", "screenshot", "upload", "10886", "--file", ""}, nil, anyFile},
 		{[]string{"splunkbase", "release", "download", "10886", "1.0.0", "--output", ""}, nil, anyFile},
+		{[]string{"splunkbase", "publish", ""}, packages, filesByExt},
+		{[]string{"splunkbase", "publish", "--file", ""}, []string{"yaml", "yml"}, filesByExt},
 		{[]string{"docs", "--path", ""}, nil, dirsOnly},
 	}
 	for _, tt := range tests {

@@ -4,9 +4,11 @@ import (
 	"archive/tar"
 	"bytes"
 	"compress/gzip"
+	"encoding/json"
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -61,16 +63,24 @@ func TestIntegration_ServerInfo(t *testing.T) {
 	assert.Equal(t, version, out)
 }
 
+// Splunk adds the kv_store role once its KV store is up, which can be well
+// after splunkd starts answering: the instance has the role or not depending
+// on when it is asked. The test therefore checks the roles a standalone
+// instance always has, and accepts kv_store on top of them.
 func TestIntegration_ServerRoles(t *testing.T) {
 	major, _, _ := strings.Cut(splunkVersion(t), ".")
-	want := `["indexer", "license_master", "kv_store"]`
+	want := []string{"indexer", "license_master"}
 	if n, err := strconv.Atoi(major); err == nil && n >= 9 {
-		want = `["indexer", "license_master", "license_manager", "kv_store"]`
+		want = append(want, "license_manager")
 	}
 
 	out, err := run(t, "", "server_roles")
 	require.NoError(t, err)
-	assert.Equal(t, want, out)
+	var roles []string
+	require.NoError(t, json.Unmarshal([]byte(out), &roles), "server_roles printed %q", out)
+
+	roles = slices.DeleteFunc(roles, func(role string) bool { return role == "kv_store" })
+	assert.ElementsMatch(t, want, roles)
 }
 
 func TestIntegration_AppLifecycle(t *testing.T) {

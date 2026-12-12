@@ -136,7 +136,12 @@ func TestVersion(t *testing.T) {
 func TestRootWithoutCommand(t *testing.T) {
 	out, err := run(t, "")
 	require.NoError(t, err)
-	assert.Equal(t, "Welcome to Splunk CLI", out)
+	help, err := run(t, "", "--help")
+	require.NoError(t, err)
+
+	assert.Equal(t, help, out, "spli on its own prints its help")
+	assert.Contains(t, out, "Available Commands:")
+	assert.Contains(t, out, "splunkbase")
 }
 
 func TestLatestRelease(t *testing.T) {

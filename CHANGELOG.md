@@ -3,6 +3,12 @@
 All notable changes are documented in this file
 
 
+## 2.4.0
+
+- `splunkbase publish <package>` does a whole publication from a YAML file: it finds or creates the app, accepts the developer agreement, uploads the package, sets the listing and release details and submits a draft
+- the Splunkbase session is kept between commands, for about twelve hours, in `~/.spli/splunkbase-session.json`: a command that needs the account takes about half a second instead of a second and a half. `splunkbase logout` forgets it
+- `spli` without a command prints its help instead of a greeting
+
 ## 2.3.0
 
 - `spli inspect` is now `spli appinspect`; the old name keeps working

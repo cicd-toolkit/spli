@@ -2,6 +2,7 @@ package cmd
 
 import (
 	"cmp"
+	"encoding/json"
 	"fmt"
 	"os"
 	"strings"
@@ -9,6 +10,7 @@ import (
 	"github.com/cicd-toolkit/spli/pkg/config"
 	"github.com/cicd-toolkit/spli/pkg/splunkbase"
 	"github.com/spf13/cobra"
+	"gopkg.in/yaml.v3"
 )
 
 // splunkbaseProfile is the config section holding the Splunkbase account.
@@ -35,7 +37,7 @@ several.
 What anyone can see needs no account. For the rest, the splunk.com account is
 taken from the environment variables SPLUNKBASE_USERNAME and
 SPLUNKBASE_PASSWORD, else from the config file, where "spli splunkbase setup"
-stores it.`,
+stores it. The session a login opens is kept between commands, for about twelve hours, in ~/.spli/splunkbase-session.json; "spli splunkbase logout" forgets it.`,
 		Example: `  spli splunkbase search aws
   spli splunkbase info Splunk_TA_windows
   spli splunkbase app create --draft --name "My App" --jsonpath id
@@ -43,7 +45,7 @@ stores it.`,
   spli splunkbase release download my_app 1.0.0`,
 		Aliases: []string{"sb"},
 	}
-	cmd.AddCommand(newSplunkbaseSetupCmd(), newSplunkbaseSearchCmd(), newSplunkbaseUploadCmd())
+	cmd.AddCommand(newSplunkbaseSetupCmd(), newSplunkbaseLogoutCmd(), newSplunkbaseSearchCmd(), newSplunkbaseUploadCmd(), newSplunkbasePublishCmd())
 	addSplunkbaseAPICommands(cmd)
 	return cmd
 }
@@ -86,6 +88,8 @@ The username and the password are asked for unless given as flags.`,
 			if err := cfg.Set(splunkbaseProfile, "splunkbase_password", password); err != nil {
 				return err
 			}
+			// A session kept from the account stored before is not this one's.
+			_, _ = sbForgetSession()
 			_, err = fmt.Fprintln(cmd.OutOrStdout(), "Stored the Splunkbase account of", username)
 			return err
 		},
@@ -205,4 +209,116 @@ func sbAcceptAgreement(cmd *cobra.Command, client *splunkbase.Client, appID stri
 		fmt.Fprintf(cmd.ErrOrStderr(), "Accepted the Splunk Developer Agreement %s for app %s\n", version, appID)
 	}
 	return nil
+}
+
+// sbPublishFile is the file "publish" reads when none is named.
+const sbPublishFile = "splunkbase.yaml"
+
+func newSplunkbasePublishCmd() *cobra.Command {
+	var (
+		file            string
+		submit          bool
+		acceptAgreement bool
+	)
+	cmd := &cobra.Command{
+		Use:   "publish <package>",
+		Short: "Upload a package and bring the app's listing up to date",
+		Long: `Publish an app package in one go, as a file describes it:
+
+  - find the app, or create it as a draft if your account has none of that name
+  - accept the current Splunk Developer Agreement for it, in your name
+  - upload the package and wait for its validation
+  - set the listing and the release details the file gives
+  - submit the app for publication, if it is still a draft
+
+The file is YAML. Its keys are the fields of "splunkbase app update", plus
+"release" with those of "splunkbase release update":
+
+  name: My App                  # the app of your account with this name
+  app_type: addon
+  categories: [9]               # IDs, see "splunkbase categories"
+  license_name: Apache License Version 2.0
+  license_url: https://www.apache.org/licenses/LICENSE-2.0.html
+  description: What the app does, in 22 characters or more.
+  release:
+    release_notes: First release.
+    product_versions: ["10.4"]  # see "splunkbase product-versions"
+
+Give "app: <id>" instead of relying on the name to publish to an app you do not own, or to rename one. A key the API does not know is an error.
+
+A draft holds a single release, so the one it has is replaced. A submitted app can no longer be deleted, only archived: --submit=false stops before that step and lists the fields the draft still needs. An app that is already published is never submitted again; its new package becomes a new release.
+
+What was done is printed as JSON. The command fails if the package is rejected, or if a draft cannot be submitted because fields are missing.`,
+		Example: `  spli splunkbase publish my_app-1.0.0.tgz
+  spli splunkbase publish my_app-1.0.0.tgz --file listing.yaml --submit=false
+  spli splunkbase publish my_app-1.0.1.tgz --jsonpath release`,
+		Args:              cobra.ExactArgs(1),
+		ValidArgsFunction: completePackageAt(0),
+		RunE: func(cmd *cobra.Command, args []string) error {
+			if _, err := os.Stat(args[0]); err != nil {
+				return err
+			}
+			opts, err := sbReadPublishFile(file)
+			if err != nil {
+				return err
+			}
+			opts.Package, opts.Submit, opts.AcceptAgreement = args[0], submit, acceptAgreement
+			opts.Logf = func(format string, a ...any) { fmt.Fprintf(cmd.ErrOrStderr(), format+"\n", a...) }
+
+			var result *splunkbase.PublishResult
+			err = sbCall(cmd, true, func(client *splunkbase.Client) (err error) {
+				result, err = client.Publish(cmd.Context(), opts)
+				return err
+			})
+			// What was done is printed even when the run did not get to the end.
+			if result != nil {
+				document, encodeErr := json.Marshal(result)
+				if encodeErr != nil {
+					return encodeErr
+				}
+				if printErr := printJSON(cmd, document); printErr != nil {
+					return printErr
+				}
+			}
+			return err
+		},
+	}
+	cmd.Flags().StringVarP(&file, "file", "f", sbPublishFile, "File describing the app's listing and the release")
+	_ = cmd.MarkFlagFilename("file", "yaml", "yml")
+	cmd.Flags().BoolVar(&submit, "submit", true, "Submit the app for publication if it is still a draft")
+	cmd.Flags().BoolVar(&acceptAgreement, "accept-agreement", true, acceptAgreementHelp)
+	addJSONPath(cmd, "@pretty")
+	return cmd
+}
+
+// sbReadPublishFile reads the file "publish" is driven by: the app's listing
+// details as top-level keys, apart from "app", the ID of the app, and
+// "release", the details of the release.
+func sbReadPublishFile(path string) (splunkbase.PublishOptions, error) {
+	var opts splunkbase.PublishOptions
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return opts, fmt.Errorf("%w\nthe file describes the app to publish; name another with --file", err)
+	}
+	listing := map[string]any{}
+	if err := yaml.Unmarshal(data, &listing); err != nil {
+		return opts, fmt.Errorf("parsing %s: %w", path, err)
+	}
+
+	if app, ok := listing["app"]; ok {
+		opts.App = fmt.Sprint(app)
+		delete(listing, "app")
+	}
+	if name, ok := listing["name"]; ok {
+		opts.Name = fmt.Sprint(name)
+		delete(listing, "name")
+	}
+	if release, ok := listing["release"]; ok {
+		if opts.Release, ok = release.(map[string]any); !ok {
+			return opts, fmt.Errorf("%s: release must be a mapping of release fields", path)
+		}
+		delete(listing, "release")
+	}
+	opts.Listing = listing
+	return opts, nil
 }

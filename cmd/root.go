@@ -38,9 +38,8 @@ to print.`,
 		// By the time a command runs its arguments are valid, so a failure
 		// is not a usage error.
 		PersistentPreRun: func(cmd *cobra.Command, _ []string) { cmd.SilenceUsage = true },
-		Run: func(cmd *cobra.Command, _ []string) {
-			fmt.Fprintln(cmd.OutOrStdout(), "Welcome to Splunk CLI")
-		},
+		// Without a command there is nothing to do but explain what there is.
+		RunE: func(cmd *cobra.Command, _ []string) error { return cmd.Help() },
 	}
 	root.AddCommand(
 		newConfigureCmd(),
