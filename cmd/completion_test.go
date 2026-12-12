@@ -52,7 +52,7 @@ func TestCompletion_Commands(t *testing.T) {
 	isolate(t)
 
 	all, directive := complete(t, "")
-	assert.Subset(t, all, []string{"app", "configure", "completion", "inspect", "profile", "splunkbase"})
+	assert.Subset(t, all, []string{"app", "appinspect", "configure", "completion", "profile", "splunkbase"})
 	assert.Equal(t, noFiles, directive)
 
 	matching, _ := complete(t, "sp")
@@ -158,7 +158,10 @@ func TestCompletion_Files(t *testing.T) {
 	}{
 		{[]string{"app", "upload", ""}, packages, filesByExt},
 		{[]string{"app", "upload", "a.tgz", ""}, nil, noFiles},
-		{[]string{"inspect", "--app", ""}, packages, filesByExt},
+		{[]string{"appinspect", "--app", ""}, []string{"tgz", "gz", "spl", "zip", "tar"}, filesByExt},
+		{[]string{"inspect", "--app", ""}, []string{"tgz", "gz", "spl", "zip", "tar"}, filesByExt}, // the old name
+		{[]string{"appinspect", "--html-report", ""}, []string{"html"}, filesByExt},
+		{[]string{"appinspect", "--expect-file", ""}, []string{"yaml", "yml"}, filesByExt},
 		{[]string{"splunkbase", "upload", ""}, nil, noFiles}, // the app ID
 		{[]string{"splunkbase", "upload", "10886", ""}, packages, filesByExt},
 		{[]string{"splunkbase", "icon", "upload", "10886", "--file", ""}, nil, anyFile},
