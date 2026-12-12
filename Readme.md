@@ -90,8 +90,37 @@ $ spli sb release update my_app 1.0.0 --public=false --release-notes "Fixes"
 $ spli sb release download my_app 1.0.0
 ```
 
-Public endpoints work anonymously. For the others, store your splunk.com
-account with `spli splunkbase setup`; `spli inspect` uses the same account.
+To publish a package, upload it to an app you own; the command waits for
+Splunkbase to validate it and fails if the package is rejected:
+
+```
+$ spli sb app create --draft --name "My App" --jsonpath id
+10886
+$ spli sb upload 10886 my_app-1.0.0.tgz
+Accepted the Splunk Developer Agreement 1.2 for app 10886
+Uploaded package 70546, waiting for its validation...
+{
+  "result": "Pass",
+  "details": {}
+}
+```
+
+Splunkbase only publishes apps whose owner accepted the
+[Splunk Developer Agreement](https://www.splunk.com/en_us/legal/splunk-developer-agreement.html),
+so `upload` and `app submit` accept its current version for the app, in your
+name, unless the app accepted it already. `spli sb agreement get` prints the
+agreement; pass `--accept-agreement=false` to leave it unaccepted.
+
+Public endpoints work anonymously. The others, and `spli inspect`, need your
+splunk.com account. It is taken from the environment, else from the config
+file:
+
+```
+$ export SPLUNKBASE_USERNAME=me SPLUNKBASE_PASSWORD=...   # e.g. in CI
+$ spli splunkbase setup                                   # or store it in ~/.spli/config
+```
+
+The environment variables take priority over the stored account.
 
 ## Development
 
@@ -99,6 +128,7 @@ account with `spli splunkbase setup`; `spli inspect` uses the same account.
 make build     # build ./spli
 make test      # unit tests
 make lint      # golangci-lint
+make vuln      # govulncheck
 make docs      # regenerate ./docs from the commands
 ```
 

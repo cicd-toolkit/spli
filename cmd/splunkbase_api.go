@@ -36,8 +36,8 @@ func sbGroup(groups map[string]*cobra.Command, group string) *cobra.Command {
 		return cmd
 	}
 	parentGroup, name := "", group
-	if i := strings.LastIndex(group, " "); i >= 0 {
-		parentGroup, name = group[:i], group[i+1:]
+	if parent, last, ok := strings.CutLast(group, " "); ok {
+		parentGroup, name = parent, last
 	}
 	cmd := &cobra.Command{
 		Use:   name,
@@ -52,15 +52,20 @@ func sbGroup(groups map[string]*cobra.Command, group string) *cobra.Command {
 // positional arguments, query parameters and body fields are flags.
 func newSBEndpointCmd(ep splunkbase.Endpoint, name string) *cobra.Command {
 	pathParams := ep.PathParams()
-	use := name
+	var use strings.Builder
+	use.WriteString(name)
 	for _, p := range pathParams {
-		use += " <" + p + ">"
+		use.WriteString(" <" + p + ">")
 	}
 	isDownload := ep.Group == "release" && ep.Name == "download"
+	// Splunkbase refuses to publish an app whose owner has not accepted the
+	// Splunk Developer Agreement, so submitting accepts it first.
+	isSubmit := ep.Group == "app" && ep.Name == "submit"
 
 	var data, output string
+	var acceptAgreement bool
 	cmd := &cobra.Command{
-		Use:   use,
+		Use:   use.String(),
 		Short: ep.Summary,
 		Long:  fmt.Sprintf("%s\n\n%s /api/v2%s", cmp.Or(ep.Description, ep.Summary+"."), ep.Method, ep.Path),
 		Args:  cobra.ExactArgs(len(pathParams)),
@@ -74,23 +79,31 @@ func newSBEndpointCmd(ep splunkbase.Endpoint, name string) *cobra.Command {
 				return err
 			}
 
-			client, loggedIn, err := newSplunkbaseClient(cmd, ep.Auth)
-			if err != nil {
+			if isDownload {
+				var path string
+				err := sbCall(cmd, ep.Auth, func(client *splunkbase.Client) (err error) {
+					path, err = client.Download(cmd.Context(), req, output)
+					return err
+				})
+				if err != nil {
+					return err
+				}
+				_, err = fmt.Fprintln(cmd.OutOrStdout(), path)
 				return err
 			}
 
-			if isDownload {
-				path, err := client.Download(cmd.Context(), req, output)
-				if err != nil {
-					return sbHint(err, loggedIn)
+			var resp *splunkbase.Response
+			err = sbCall(cmd, ep.Auth, func(client *splunkbase.Client) (err error) {
+				if isSubmit && acceptAgreement {
+					if err := sbAcceptAgreement(cmd, client, args[0]); err != nil {
+						return err
+					}
 				}
-				fmt.Fprintln(cmd.OutOrStdout(), path)
-				return nil
-			}
-
-			resp, err := client.Call(cmd.Context(), ep, req)
+				resp, err = client.Call(cmd.Context(), ep, req)
+				return err
+			})
 			if err != nil {
-				return sbHint(err, loggedIn)
+				return err
 			}
 			switch {
 			case len(resp.Body) == 0:
@@ -113,6 +126,10 @@ func newSBEndpointCmd(ep splunkbase.Endpoint, name string) *cobra.Command {
 	}
 	if ep.Encoding == splunkbase.JSONBody || ep.Encoding == splunkbase.Multipart {
 		cmd.Flags().StringVar(&data, "data", "", "Body fields as a JSON object, or @file to read it from a file; flags override it")
+	}
+	if isSubmit {
+		cmd.Long += "\n\nThe current Splunk Developer Agreement is accepted for the app first, in your name,\nunless the app accepted it already; --accept-agreement=false leaves it unaccepted."
+		cmd.Flags().BoolVar(&acceptAgreement, "accept-agreement", true, acceptAgreementHelp)
 	}
 	if isDownload {
 		cmd.Flags().StringVarP(&output, "output", "o", "", "File to write the package to (default: its published file name)")
@@ -232,10 +249,35 @@ func sbBody(cmd *cobra.Command, ep splunkbase.Endpoint, data string) (map[string
 	return body, nil
 }
 
+// sbCall runs call with a client for the configured Splunkbase account and
+// explains an error the API returned for lack of a session.
+//
+// With auth set the client logs in first. Otherwise the call is made
+// anonymously, and repeated after logging in if the API then asks for a
+// session: endpoints documented as public still do for unpublished apps.
+func sbCall(cmd *cobra.Command, auth bool, call func(*splunkbase.Client) error) error {
+	client, loggedIn, err := newSplunkbaseClient(cmd, auth)
+	if err != nil {
+		return err
+	}
+	err = call(client)
+	if apiErr, ok := errors.AsType[*splunkbase.APIError](err); ok && apiErr.Unauthenticated() && !auth && !loggedIn {
+		if client, loggedIn, err = newSplunkbaseClient(cmd, true); err != nil {
+			return err
+		}
+		if loggedIn {
+			err = call(client)
+		} else {
+			err = apiErr
+		}
+	}
+	return sbHint(err, loggedIn)
+}
+
 // newSplunkbaseClient returns a client for the configured Splunkbase account.
-// With login set it opens a session when credentials are configured;
-// otherwise the calls are anonymous. The bool reports whether the client
-// carries a session.
+// With login set it opens a session when credentials are configured, in the
+// environment or the config file; otherwise the calls are anonymous. The bool
+// reports whether the client carries a session.
 func newSplunkbaseClient(cmd *cobra.Command, login bool) (*splunkbase.Client, bool, error) {
 	cfg, err := config.Load()
 	if err != nil {
@@ -243,17 +285,17 @@ func newSplunkbaseClient(cmd *cobra.Command, login bool) (*splunkbase.Client, bo
 	}
 
 	var opts []splunkbase.Option
-	if baseURL := cfg.Get(splunkbaseProfile, "splunkbase_url"); baseURL != "" {
+	if baseURL := splunkbaseSetting(cfg, "url"); baseURL != "" {
 		opts = append(opts, splunkbase.WithBaseURL(baseURL))
 	}
-	cookie := cfg.Get(splunkbaseProfile, "splunkbase_cookie")
+	cookie := splunkbaseSetting(cfg, "cookie")
 	if cookie != "" {
 		opts = append(opts, splunkbase.WithCookie(cookie))
 	}
 	client := splunkbase.New(opts...)
 
-	username := cfg.Get(splunkbaseProfile, "splunkbase_username")
-	password := cfg.Get(splunkbaseProfile, "splunkbase_password")
+	username := splunkbaseSetting(cfg, "username")
+	password := splunkbaseSetting(cfg, "password")
 	if !login || cookie != "" || username == "" || password == "" {
 		return client, cookie != "", nil
 	}
@@ -270,13 +312,13 @@ func sbHint(err error, loggedIn bool) error {
 		return err
 	}
 	if !loggedIn && apiErr.StatusCode == http.StatusForbidden && !apiErr.Unauthenticated() {
-		return fmt.Errorf("%w\nthis call was made anonymously; run `spli splunkbase setup` if it needs your Splunkbase account", err)
+		return fmt.Errorf("%w\nthis call was made anonymously; set SPLUNKBASE_USERNAME and SPLUNKBASE_PASSWORD or run `spli splunkbase setup` if it needs your Splunkbase account", err)
 	}
 	if !apiErr.Unauthenticated() {
 		return err
 	}
 	if loggedIn {
-		return fmt.Errorf("%w\nthe session was not accepted; set splunkbase_cookie in ~/.spli/config (or SPLUNK_SPLUNKBASE_COOKIE) to the Cookie header of a signed-in browser session", err)
+		return fmt.Errorf("%w\nthe session was not accepted; set SPLUNKBASE_COOKIE (or splunkbase_cookie in ~/.spli/config) to the Cookie header of a signed-in browser session", err)
 	}
-	return fmt.Errorf("%w\nthis call needs a Splunkbase account; run `spli splunkbase setup` to store your credentials", err)
+	return fmt.Errorf("%w\nthis call needs a Splunkbase account; set SPLUNKBASE_USERNAME and SPLUNKBASE_PASSWORD or run `spli splunkbase setup`", err)
 }

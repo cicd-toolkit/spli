@@ -3,7 +3,7 @@ build
 dist
 spli
 .spli
-
+.env
 # test results
 release_description.md
 cover.out

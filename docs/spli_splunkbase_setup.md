@@ -4,7 +4,11 @@ Store the Splunkbase account
 
 ### Synopsis
 
-Store the splunk.com username and password used for Splunkbase and AppInspect in ~/.spli/config.
+Store the splunk.com username and password used for Splunkbase and AppInspect
+in ~/.spli/config.
+
+The environment variables SPLUNKBASE_USERNAME and SPLUNKBASE_PASSWORD take
+priority over the stored account, so nothing needs storing where they are set.
 
 ```
 spli splunkbase setup [flags]
