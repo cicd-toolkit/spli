@@ -8,6 +8,9 @@ Submit a draft app for publication. Fails if required fields are incomplete - us
 
 POST /api/v2/apps/{app_id}/submit/
 
+The current Splunk Developer Agreement is accepted for the app first, in your name,
+unless the app accepted it already; --accept-agreement=false leaves it unaccepted.
+
 ```
 spli splunkbase app submit <app_id> [flags]
 ```
@@ -15,8 +18,9 @@ spli splunkbase app submit <app_id> [flags]
 ### Options
 
 ```
-  -h, --help[=true|false]   help for submit
-      --jsonpath string     gjson path selecting what to print (default "@pretty")
+      --accept-agreement[=true|false]   accept the current Splunk Developer Agreement for the app, unless it has been accepted already (default true)
+  -h, --help[=true|false]               help for submit
+      --jsonpath string                 gjson path selecting what to print (default "@pretty")
 ```
 
 ### SEE ALSO

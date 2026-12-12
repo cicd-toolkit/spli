@@ -198,6 +198,9 @@ func TestCall_APIErrors(t *testing.T) {
 		{"no permission", 403, `{"message":"You do not have permission to perform this action."}`, "You do not have permission to perform this action.", false},
 		{"locked", 423, `{"error":"Report is not ready"}`, "Report is not ready", false},
 		{"field errors", 400, `{"categories":["Select a valid choice."]}`, `{"categories":["Select a valid choice."]}`, false},
+		{"rejected write", 403, `{"errors": "Warning! Unable to process the request. Try to clear cookies."}`, "Warning! Unable to process the request. Try to clear cookies.", false},
+		{"conflict", 409, `{"errors":"Only one release is allowed for a draft app."}`, "Only one release is allowed for a draft app.", false},
+		{"errors by field", 400, `{"errors":{"name":["taken"]}}`, `{"errors":{"name":["taken"]}}`, false},
 		{"empty body", 500, ``, "no details", false},
 	}
 	for _, tt := range tests {
@@ -222,7 +225,7 @@ func TestLogin_SessionIsSentOnLaterCalls(t *testing.T) {
 	client, seen := fakeAPI(t, func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path == loginPath {
 			http.SetCookie(w, &http.Cookie{Name: "sessionid", Value: "sess", Path: "/"})
-			http.SetCookie(w, &http.Cookie{Name: "csrftoken", Value: "csrf", Path: "/"})
+			http.SetCookie(w, &http.Cookie{Name: "csrf_splunkbase_token", Value: "csrf", Path: "/"})
 			fmt.Fprint(w, `<feed xmlns="http://www.w3.org/2005/Atom"><title>Authentication Token</title><id>tok-123</id></feed>`)
 			return
 		}
@@ -243,6 +246,7 @@ func TestLogin_SessionIsSentOnLaterCalls(t *testing.T) {
 		assert.Equal(t, "tok-123", call.header.Get("X-Auth-Token"))
 		assert.Contains(t, call.header.Get("Cookie"), "sessionid=sess")
 	}
+	// Splunkbase rejects a write that lacks either of these two headers.
 	assert.Empty(t, read.header.Get("X-CSRFToken"), "read-only calls need no CSRF token")
 	assert.Equal(t, "csrf", write.header.Get("X-CSRFToken"))
 	assert.NotEmpty(t, write.header.Get("Referer"))

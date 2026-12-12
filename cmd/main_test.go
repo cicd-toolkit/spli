@@ -12,14 +12,14 @@ import (
 )
 
 // isolate gives the test an empty home directory and clears every SPLUNK_*
-// variable, so that neither the developer's config nor their environment
+// and SPLUNKBASE_* variable, so that neither the developer's config nor their environment
 // leaks in. It returns the path the config file would have.
 func isolate(t *testing.T) string {
 	t.Helper()
 	home := t.TempDir()
 	t.Setenv("HOME", home)
 	for _, kv := range os.Environ() {
-		if name, _, _ := strings.Cut(kv, "="); strings.HasPrefix(name, "SPLUNK_") {
+		if name, _, _ := strings.Cut(kv, "="); strings.HasPrefix(name, "SPLUNK_") || strings.HasPrefix(name, "SPLUNKBASE_") {
 			t.Setenv(name, "")
 		}
 	}
@@ -30,14 +30,21 @@ func isolate(t *testing.T) string {
 // returns what it printed on stdout, without the trailing newline.
 func run(t *testing.T, stdin string, args ...string) (string, error) {
 	t.Helper()
-	var stdout bytes.Buffer
+	stdout, _, err := runAll(t, stdin, args...)
+	return stdout, err
+}
+
+// runAll is run, returning what was printed on stderr as well.
+func runAll(t *testing.T, stdin string, args ...string) (stdout, stderr string, err error) {
+	t.Helper()
+	var out, errOut bytes.Buffer
 	root := NewRootCmd("1.2.3", "abc123")
 	root.SetIn(strings.NewReader(stdin))
-	root.SetOut(&stdout)
-	root.SetErr(new(bytes.Buffer))
+	root.SetOut(&out)
+	root.SetErr(&errOut)
 	root.SetArgs(args)
-	err := root.ExecuteContext(t.Context())
-	return strings.TrimRight(stdout.String(), "\n"), err
+	err = root.ExecuteContext(t.Context())
+	return strings.TrimRight(out.String(), "\n"), errOut.String(), err
 }
 
 // fakeSplunk starts a fake Splunk and points an isolated environment at it.

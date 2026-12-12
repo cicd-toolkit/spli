@@ -5,6 +5,29 @@ on:
         - master
 jobs:
 
+  lint:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+
+    - name: Check out code
+      uses: actions/checkout@v7
+
+    - name: Set up Go
+      uses: actions/setup-go@v7
+      with:
+        go-version-file: go.mod
+
+    # The linter must be built with a Go at least as new as the one in go.mod.
+    - name: Lint
+      uses: golangci/golangci-lint-action@v9
+      with:
+        version: v2.16.0
+
+    - name: Scan for known vulnerabilities
+      run: make vuln
+
   run:
     runs-on: ubuntu-latest
     strategy:
@@ -30,10 +53,10 @@ jobs:
     steps:
 
     - name: Check out code
-      uses: actions/checkout@v4
+      uses: actions/checkout@v7
 
     - name: Set up Go
-      uses: actions/setup-go@v5
+      uses: actions/setup-go@v7
       with:
         go-version-file: go.mod
 

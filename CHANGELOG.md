@@ -3,6 +3,17 @@
 All notable changes are documented in this file
 
 
+## 2.1.0
+
+- `SPLUNKBASE_USERNAME` and `SPLUNKBASE_PASSWORD` set the splunk.com account of `splunkbase` and `inspect`, taking priority over the one stored in the config file
+- `SPLUNKBASE_COOKIE` and `SPLUNKBASE_URL` likewise; the `SPLUNK_SPLUNKBASE_*` names keep working
+- `splunkbase upload <app_id> <package>` uploads a package for an app and waits for its validation
+- `splunkbase upload` and `splunkbase app submit` accept the current Splunk Developer Agreement for the app by default, unless it is accepted already; `--accept-agreement=false` skips it
+- Fixed: every Splunkbase call that changes something was rejected with `403 Unable to process the request`
+- Fixed: `splunkbase screenshot` commands never logged in, so they failed for apps that are not published
+- Splunkbase errors reported under `errors` are printed as a sentence instead of raw JSON
+- Built with Go 1.27.5
+
 ## 2.0.0
 
 Rewrite of the internals. Commands, flags and `~/.spli/config` stay compatible;

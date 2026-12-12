@@ -25,7 +25,11 @@ func newInspectCmd() *cobra.Command {
 
 This command submits an app package to the Splunk AppInspect API for validation,
 waits for the results, and downloads the report. If failures are detected, it
-compares them against expected failures in .appinspect_api.expect.yaml file.`,
+compares them against expected failures in .appinspect_api.expect.yaml file.
+
+The splunk.com account comes from --username and --password, else from the
+environment variables SPLUNKBASE_USERNAME and SPLUNKBASE_PASSWORD, else from
+the config file ("spli splunkbase setup"), else it is asked for.`,
 		Example: `# Run AppInspect validation on an app
 spli inspect --app myapp.tar.gz
 
@@ -60,24 +64,25 @@ spli inspect --app myapp.tar.gz --username myuser --password mypass`,
 	cmd.Flags().StringVarP(&appPath, "app", "a", "", "Path to the app package file (required)")
 	cmd.Flags().StringVarP(&includedTags, "included-tags", "i", "", "Tags to include in validation")
 	cmd.Flags().StringVarP(&excludedTags, "excluded-tags", "e", "", "Tags to exclude from validation")
-	cmd.Flags().StringVarP(&username, "username", "u", "", "Splunk username (uses config if not provided)")
-	cmd.Flags().StringVarP(&password, "password", "p", "", "Splunk password (uses config if not provided)")
+	cmd.Flags().StringVarP(&username, "username", "u", "", "splunk.com username (default: SPLUNKBASE_USERNAME, else the config)")
+	cmd.Flags().StringVarP(&password, "password", "p", "", "splunk.com password (default: SPLUNKBASE_PASSWORD, else the config)")
 	cmd.Flags().BoolVarP(&verbose, "verbose", "v", false, "Enable verbose output")
 	_ = cmd.MarkFlagRequired("app")
 
 	return cmd
 }
 
-// splunkbaseCredentials fills in whichever credential is empty, first from the
-// config (or its SPLUNK_SPLUNKBASE_* environment overrides), then by prompting.
+// splunkbaseCredentials fills in whichever credential is empty: from
+// SPLUNKBASE_USERNAME / SPLUNKBASE_PASSWORD, else from the config file, else by
+// prompting.
 func splunkbaseCredentials(cmd *cobra.Command, username, password string) (string, string, error) {
 	if username == "" || password == "" {
 		cfg, err := config.Load()
 		if err != nil {
 			return "", "", err
 		}
-		username = cmp.Or(username, cfg.Get(splunkbaseProfile, "splunkbase_username"))
-		password = cmp.Or(password, cfg.Get(splunkbaseProfile, "splunkbase_password"))
+		username = cmp.Or(username, splunkbaseSetting(cfg, "username"))
+		password = cmp.Or(password, splunkbaseSetting(cfg, "password"))
 	}
 
 	var err error

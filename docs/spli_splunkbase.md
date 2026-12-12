@@ -6,6 +6,11 @@ Work with Splunkbase
 
 Search, inspect and publish apps on Splunkbase through its v2 REST API.
 
+Public endpoints need no account. For the others, the splunk.com account is
+taken from the environment variables SPLUNKBASE_USERNAME and
+SPLUNKBASE_PASSWORD, else from the config file, where "spli splunkbase setup"
+stores it.
+
 ### Options
 
 ```
@@ -32,5 +37,6 @@ Search, inspect and publish apps on Splunkbase through its v2 REST API.
 * [spli splunkbase screenshot](spli_splunkbase_screenshot.md)	 - Splunkbase screenshot API
 * [spli splunkbase search](spli_splunkbase_search.md)	 - Search Splunkbase apps by name or description
 * [spli splunkbase setup](spli_splunkbase_setup.md)	 - Store the Splunkbase account
+* [spli splunkbase upload](spli_splunkbase_upload.md)	 - Upload a package for an app and wait for its validation
 * [spli splunkbase whoami](spli_splunkbase_whoami.md)	 - Get details for the authenticated current user
 

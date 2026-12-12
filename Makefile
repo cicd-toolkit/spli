@@ -1,7 +1,7 @@
 APP_NAME := spli
 GO := go
 
-.PHONY: all build docs test lint fmt vet clean release
+.PHONY: all build docs test lint vuln fmt vet clean release
 
 all: build docs test
 
@@ -42,3 +42,8 @@ vet:
 lint:
 	@echo "Linting the code..."
 	@golangci-lint run ./...
+
+# Report known vulnerabilities in the code paths spli actually calls.
+vuln:
+	@echo "Scanning for vulnerabilities..."
+	$(GO) run golang.org/x/vuln/cmd/govulncheck@latest ./...

@@ -15,6 +15,7 @@ import (
 	"os"
 	"path"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 )
@@ -35,6 +36,8 @@ type Client struct {
 	baseURL string
 	token   string // session token returned by Login
 	cookie  string // raw Cookie header supplied by the caller
+
+	sleep func(context.Context, time.Duration) error // pause between polls
 }
 
 // Option customises a Client.
@@ -56,6 +59,7 @@ func New(opts ...Option) *Client {
 	jar, _ := cookiejar.New(nil) // never fails with nil options
 	c := &Client{
 		baseURL: DefaultBaseURL,
+		sleep:   sleepContext,
 		http: &http.Client{
 			Jar:     jar,
 			Timeout: 2 * time.Minute,
@@ -282,14 +286,18 @@ func (c *Client) cookies() []*http.Cookie {
 	return c.http.Jar.Cookies(u)
 }
 
+// csrfCookies are the names the CSRF cookie goes by: the one Splunkbase sets,
+// then the default of the framework it is built on.
+var csrfCookies = []string{"csrf_splunkbase_token", "csrftoken"}
+
 func (c *Client) csrfToken() string {
 	for _, ck := range c.cookies() {
-		if ck.Name == "csrftoken" {
+		if slices.Contains(csrfCookies, ck.Name) {
 			return ck.Value
 		}
 	}
 	for part := range strings.SplitSeq(c.cookie, ";") {
-		if name, value, ok := strings.Cut(strings.TrimSpace(part), "="); ok && name == "csrftoken" {
+		if name, value, ok := strings.Cut(strings.TrimSpace(part), "="); ok && slices.Contains(csrfCookies, name) {
 			return value
 		}
 	}
@@ -318,8 +326,10 @@ func newAPIError(resp *Response) *APIError {
 		Detail  string `json:"detail"`
 		Message string `json:"message"`
 		Error   string `json:"error"`
+		Errors  any    `json:"errors"` // a sentence, or an object of field errors
 	}
 	_ = json.Unmarshal(resp.Body, &body) // validation errors and HTML pages fall back to the raw body
+	errs, _ := body.Errors.(string)
 
 	raw := strings.TrimSpace(string(bytes.ToValidUTF8(resp.Body, nil)))
 	if len(raw) > 500 {
@@ -327,6 +337,6 @@ func newAPIError(resp *Response) *APIError {
 	}
 	return &APIError{
 		StatusCode: resp.StatusCode,
-		Message:    cmp.Or(body.Detail, body.Message, body.Error, raw, "no details"),
+		Message:    cmp.Or(body.Detail, body.Message, body.Error, errs, raw, "no details"),
 	}
 }
