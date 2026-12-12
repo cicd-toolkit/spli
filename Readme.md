@@ -54,7 +54,7 @@ $ spli app list
 | `spli app list\|info\|create\|delete\|upload` | Manage the apps installed on the instance |
 | `spli serverinfo`, `spli server_roles`, `spli messages` | Inspect the instance |
 | `spli restart`, `spli restartui`, `spli refresh`, `spli bump` | Restart or reload the instance |
-| `spli inspect` | Validate an app package with the AppInspect API |
+| `spli appinspect` | Validate an app package with the AppInspect API |
 | `spli splunkbase ...` | Search, inspect and publish apps on Splunkbase |
 
 Commands that return JSON take `--jsonpath`, a [gjson path](https://github.com/tidwall/gjson/blob/master/SYNTAX.md)
@@ -152,7 +152,7 @@ so `upload` and `app submit` accept its current version for the app, in your
 name, unless the app accepted it already. `spli sb agreement get` prints the
 agreement; pass `--accept-agreement=false` to leave it unaccepted.
 
-Public endpoints work anonymously. The others, and `spli inspect`, need your
+Public endpoints work anonymously. The others, and `spli appinspect`, need your
 splunk.com account. It is taken from the environment, else from the config
 file:
 
@@ -162,6 +162,39 @@ $ spli splunkbase setup                                   # or store it in ~/.sp
 ```
 
 The environment variables take priority over the stored account.
+
+## AppInspect
+
+`spli appinspect` sends an app package to the
+[AppInspect API](https://dev.splunk.com/enterprise/reference/appinspect/appinspectapiepref),
+waits for the validation and saves the HTML report. The outcome is printed as
+JSON, the progress goes to the standard error:
+
+```
+$ spli appinspect --app my_app-1.0.0.tgz --included-tags cloud
+Logged in to splunk.com as me
+Submitted my_app-1.0.0.tgz for validation, request 3b345d37-494e-47e0-99b8-aaf421c276b6
+Validation finished: 0 errors, 0 failures, 1 warnings, 0 manual checks, 0 future failures; 72 passed, 179 not applicable, 1 skipped
+HTML report saved to AppInspect_response.html
+{
+  "request_id": "3b345d37-494e-47e0-99b8-aaf421c276b6",
+  "status": "SUCCESS",
+  "info": {
+    "error": 0,
+    "failure": 0,
+    ...
+  }
+}
+```
+
+The command fails when a check ends in an error or a failure, unless the
+checks that failed are exactly the keys of `.appinspect_api.expect.yaml`:
+
+```yaml
+check_version_is_valid_semver: the version is set at build time
+```
+
+It was called `spli inspect` before 2.3; that name still works.
 
 ## Development
 

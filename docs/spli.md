@@ -34,11 +34,11 @@ spli [flags]
 ### SEE ALSO
 
 * [spli app](spli_app.md)	 - Manage the apps installed on the instance
+* [spli appinspect](spli_appinspect.md)	 - Validate an app package with AppInspect
 * [spli bump](spli_bump.md)	 - Make browsers reload Splunk Web's static files
 * [spli completion](spli_completion.md)	 - Generate the autocompletion script for the specified shell
 * [spli configure](spli_configure.md)	 - Configure the host and account of a Splunk instance
 * [spli docs](spli_docs.md)	 - Generate the command reference in Markdown
-* [spli inspect](spli_inspect.md)	 - Validate an app package with AppInspect
 * [spli messages](spli_messages.md)	 - Show the system messages
 * [spli profile](spli_profile.md)	 - Show or set the active profile
 * [spli refresh](spli_refresh.md)	 - Reload the configuration without a restart

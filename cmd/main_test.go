@@ -11,15 +11,15 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// isolate gives the test an empty home directory and clears every SPLUNK_*
-// and SPLUNKBASE_* variable, so that neither the developer's config nor their environment
-// leaks in. It returns the path the config file would have.
+// isolate gives the test an empty home directory and clears every SPLUNK_*,
+// SPLUNKBASE_* and APPINSPECT_* variable, so that neither the developer's
+// config nor their environment leaks in. It returns the path the config file would have.
 func isolate(t *testing.T) string {
 	t.Helper()
 	home := t.TempDir()
 	t.Setenv("HOME", home)
 	for _, kv := range os.Environ() {
-		if name, _, _ := strings.Cut(kv, "="); strings.HasPrefix(name, "SPLUNK_") || strings.HasPrefix(name, "SPLUNKBASE_") {
+		if name, _, _ := strings.Cut(kv, "="); strings.HasPrefix(name, "SPLUNK_") || strings.HasPrefix(name, "SPLUNKBASE_") || strings.HasPrefix(name, "APPINSPECT_") {
 			t.Setenv(name, "")
 		}
 	}

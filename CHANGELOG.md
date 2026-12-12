@@ -3,6 +3,15 @@
 All notable changes are documented in this file
 
 
+## 2.3.0
+
+- `spli inspect` is now `spli appinspect`; the old name keeps working
+- `appinspect` prints the outcome as JSON on the standard output (`--jsonpath` selects part of it) and its progress on the standard error; `--verbose` adds every step instead of prefixing the lines with `INFO:`
+- `appinspect --html-report` and `--expect-file` choose where the report is saved and which file lists the checks allowed to fail
+- `appinspect` checks the validation after 5 seconds and then at growing intervals, instead of once a minute: a small app is done in about 10 seconds instead of over a minute
+- Fixed: `appinspect` tried a rejected account three times, kept waiting for 40 minutes on a validation AppInspect had given up on, and re-sent requests the API had refused
+- `appinspect` names the checks that failed unexpectedly, and the expected ones that did not fail
+
 ## 2.2.0
 
 - `spli completion bash|zsh|fish|powershell` prints a shell completion script. Tab completes commands and flags, and also profiles, the apps installed on the instance, app package files and the choices of Splunkbase flags

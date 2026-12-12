@@ -26,6 +26,8 @@ const (
 
 	// StatusSuccess is the validation status reported once a report is ready.
 	StatusSuccess = "SUCCESS"
+	// StatusError is the status of a validation AppInspect could not carry out.
+	StatusError = "ERROR"
 )
 
 // Client talks to the Splunk AppInspect API.
@@ -35,8 +37,9 @@ type Client struct {
 	baseURL  string
 	token    string
 
-	logf  func(format string, args ...any)
-	sleep func(ctx context.Context, d time.Duration) error
+	logf   func(format string, args ...any) // progress
+	debugf func(format string, args ...any) // details of the progress
+	sleep  func(ctx context.Context, d time.Duration) error
 
 	request policy // login and report downloads
 	poll    policy // validation status polling
@@ -48,6 +51,12 @@ type Option func(*Client)
 // WithLogf sets the function used to report progress. The default discards it.
 func WithLogf(logf func(format string, args ...any)) Option {
 	return func(c *Client) { c.logf = logf }
+}
+
+// WithDebugf sets the function used to report the details of the progress,
+// such as every status check. The default discards them.
+func WithDebugf(debugf func(format string, args ...any)) Option {
+	return func(c *Client) { c.debugf = debugf }
 }
 
 // WithEndpoints overrides the login URL and the AppInspect base URL.
@@ -70,9 +79,11 @@ func New(opts ...Option) *Client {
 		loginURL: defaultLoginURL,
 		baseURL:  defaultBaseURL,
 		logf:     func(string, ...any) {},
+		debugf:   func(string, ...any) {},
 		sleep:    sleep,
 		request:  policy{attempts: 3, delay: backoff},
-		poll:     policy{attempts: 40, delay: fixed(60 * time.Second)},
+		// About forty minutes: six checks while the delay grows, then two a minute.
+		poll: policy{attempts: 84, delay: pollDelay},
 	}
 	for _, opt := range opts {
 		opt(c)
@@ -89,7 +100,11 @@ func (c *Client) Login(ctx context.Context, username, password string) error {
 		}
 		req.SetBasicAuth(username, password)
 		return req, nil
-	}, nil)
+	})
+	// The login answers 400, not 401, to credentials it does not accept.
+	if statusErr, ok := errors.AsType[*APIError](err); ok && statusErr.Code == http.StatusBadRequest {
+		return fmt.Errorf("%w: %s", ErrUnauthorized, statusErr.Message)
+	}
 	if err != nil {
 		return err
 	}
@@ -123,7 +138,7 @@ func (c *Client) Submit(ctx context.Context, appPath string, tags Tags) (string,
 		}
 		req.Header.Set("Content-Type", contentType)
 		return req, nil
-	}, nil)
+	})
 	if err != nil {
 		return "", err
 	}
@@ -140,26 +155,37 @@ func (c *Client) Submit(ctx context.Context, appPath string, tags Tags) (string,
 	return reply.RequestID, nil
 }
 
-// WaitForResult polls the validation status until it reports StatusSuccess.
+// WaitForResult checks the validation status until it is StatusSuccess. It
+// fails as soon as AppInspect reports that it could not validate the package.
 func (c *Client) WaitForResult(ctx context.Context, requestID string) (*Status, error) {
 	var status Status
-	_, err := c.do(ctx, c.poll, func() (*http.Request, error) {
-		return c.authorized(ctx, http.MethodGet, "/validate/status/"+requestID, nil)
-	}, func(body []byte) error {
-		var s Status
-		if err := json.Unmarshal(body, &s); err != nil {
-			return fmt.Errorf("parsing status response: %w", err)
+	for n := range c.poll.attempts {
+		if n > 0 {
+			wait := c.poll.delay(n)
+			c.debugf("Validation is %s; checking again in %s", status.Status, wait)
+			if err := c.sleep(ctx, wait); err != nil {
+				return nil, err
+			}
 		}
-		if s.Status != StatusSuccess {
-			return fmt.Errorf("validation status is %q, want %q", s.Status, StatusSuccess)
+
+		body, err := c.do(ctx, c.request, func() (*http.Request, error) {
+			return c.authorized(ctx, http.MethodGet, "/validate/status/"+requestID, nil)
+		})
+		if err != nil {
+			return nil, err
 		}
-		status = s
-		return nil
-	})
-	if err != nil {
-		return nil, err
+		status = Status{Raw: body}
+		if err := json.Unmarshal(body, &status); err != nil {
+			return nil, fmt.Errorf("parsing status response: %w", err)
+		}
+		switch status.Status {
+		case StatusSuccess:
+			return &status, nil
+		case StatusError:
+			return nil, fmt.Errorf("AppInspect could not validate the package: status %s", StatusError)
+		}
 	}
-	return &status, nil
+	return nil, fmt.Errorf("the validation was still %s after %d checks", status.Status, c.poll.attempts)
 }
 
 // HTMLReport downloads the validation report as HTML.
@@ -190,7 +216,7 @@ func (c *Client) report(ctx context.Context, requestID, contentType string) ([]b
 		}
 		req.Header.Set("Content-Type", contentType)
 		return req, nil
-	}, nil)
+	})
 }
 
 // authorized builds a request to the AppInspect API carrying the login token.
