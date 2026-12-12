@@ -11,7 +11,7 @@
 class Spli < Formula
   desc "Command-line tool for Splunk, Splunkbase and AppInspect"
   homepage "https://github.com/cicd-toolkit/spli"
-  url "https://github.com/cicd-toolkit/spli.git", tag: "2.3.0"
+  url "https://github.com/cicd-toolkit/spli.git", tag: "2.4.0"
   license "WTFPL"
   head "https://github.com/cicd-toolkit/spli.git", branch: "master"
 

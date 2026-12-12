@@ -34,8 +34,9 @@ const (
 type Client struct {
 	http    *http.Client
 	baseURL string
-	token   string // session token returned by Login
-	cookie  string // raw Cookie header supplied by the caller
+	token   string    // session token returned by Login
+	expires time.Time // when the session opened by Login ends
+	cookie  string    // raw Cookie header supplied by the caller
 
 	sleep func(context.Context, time.Duration) error // pause between polls
 }
@@ -98,6 +99,7 @@ func (c *Client) Login(ctx context.Context, username, password string) error {
 	}
 	_ = xml.Unmarshal(resp.Body, &feed) // cookies alone are a valid session
 	c.token = strings.TrimSpace(feed.ID)
+	c.expires = sessionExpiry(resp.Header, time.Now())
 
 	if c.token == "" && len(c.cookies()) == 0 {
 		return fmt.Errorf("splunkbase login: response carried neither a token nor a session cookie")

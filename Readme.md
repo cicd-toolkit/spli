@@ -161,7 +161,39 @@ $ export SPLUNKBASE_USERNAME=me SPLUNKBASE_PASSWORD=...   # e.g. in CI
 $ spli splunkbase setup                                   # or store it in ~/.spli/config
 ```
 
-The environment variables take priority over the stored account.
+The environment variables take priority over the stored account. The session
+a login opens is kept for about twelve hours in
+`~/.spli/splunkbase-session.json`, so that only the first command logs in;
+`spli splunkbase logout` forgets it.
+
+`spli sb publish` does a whole publication as a file describes it:
+
+```yaml
+# splunkbase.yaml
+name: My App                  # the app of your account with this name; created as a draft if there is none
+app_type: addon
+categories: [9]
+license_name: Apache License Version 2.0
+license_url: https://www.apache.org/licenses/LICENSE-2.0.html
+description: What the app does, in 22 characters or more.
+release:
+  release_notes: First release.
+  product_versions: ["10.4"]
+```
+
+```
+$ spli sb publish my_app-1.0.0.tgz
+Created the draft app 10895, "My App"
+Accepted the Splunk Developer Agreement 1.2 for app 10895
+Uploaded package 70552, waiting for its validation
+The package passed validation and is release 126421
+Set the listing details: app_type, categories, description, license_name, license_url
+Set the release details: product_versions, release_notes
+Submitted app 10895 for publication
+```
+
+A submitted app can no longer be deleted, only archived: `--submit=false`
+stops before that step and lists the fields the draft still needs.
 
 ## AppInspect
 
@@ -205,6 +237,10 @@ make lint      # golangci-lint
 make vuln      # govulncheck
 make docs      # regenerate ./docs from the commands
 ```
+
+A pull request releases when the first heading of `CHANGELOG.md` is a version
+that has no tag yet; `Formula/spli.rb` must name the same version. Merging one
+that leaves the version alone releases nothing.
 
 The integration tests run against a real Splunk. Start one, configure it, and
 name its version:

@@ -11,7 +11,8 @@ several.
 What anyone can see needs no account. For the rest, the splunk.com account is
 taken from the environment variables SPLUNKBASE_USERNAME and
 SPLUNKBASE_PASSWORD, else from the config file, where "spli splunkbase setup"
-stores it.
+stores it. The session a login opens is kept between commands, for about twelve
+hours, in ~/.spli/splunkbase-session.json; "spli splunkbase logout" forgets it.
 
 ### Examples
 
@@ -41,10 +42,12 @@ stores it.
 * [spli splunkbase info](spli_splunkbase_info.md)	 - Show an app
 * [spli splunkbase invitation](spli_splunkbase_invitation.md)	 - Invite users to an app and answer invitations
 * [spli splunkbase licenses](spli_splunkbase_licenses.md)	 - List the licenses an app can use
+* [spli splunkbase logout](spli_splunkbase_logout.md)	 - Forget the stored Splunkbase session
 * [spli splunkbase owner-transfer](spli_splunkbase_owner-transfer.md)	 - Answer requests to take over an app
 * [spli splunkbase package](spli_splunkbase_package.md)	 - Inspect the packages uploaded for an app
 * [spli splunkbase presigned-url](spli_splunkbase_presigned-url.md)	 - Get a one-time form for sending a package to storage
 * [spli splunkbase product-versions](spli_splunkbase_product-versions.md)	 - List the Splunk product versions
+* [spli splunkbase publish](spli_splunkbase_publish.md)	 - Upload a package and bring the app's listing up to date
 * [spli splunkbase release](spli_splunkbase_release.md)	 - List, edit and download the releases of an app
 * [spli splunkbase screenshot](spli_splunkbase_screenshot.md)	 - Manage the screenshots of an app
 * [spli splunkbase search](spli_splunkbase_search.md)	 - Search Splunkbase apps by name or description

@@ -1,0 +1,19 @@
+# Keeps the Go modules and the GitHub Actions up to date. A pull request that
+# leaves the version of CHANGELOG.md alone merges without making a release.
+version: 2
+updates:
+  - package-ecosystem: gomod
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      go-modules:
+        patterns: ["*"]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]

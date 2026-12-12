@@ -276,45 +276,67 @@ func sbBody(cmd *cobra.Command, ep splunkbase.Endpoint, data string) (map[string
 	return body, nil
 }
 
+// sbLogin says how a client comes by its session.
+type sbLogin int
+
+const (
+	sbAnonymous sbLogin = iota // none: the call is made anonymously
+	sbStored                   // the stored session if it can still be used, else a login
+	sbFresh                    // a login, whatever is stored
+)
+
+// sbSession says what session a client carries.
+type sbSession struct {
+	loggedIn bool // it carries one: from a login, the store or a configured cookie
+	stored   bool // it came from the store, so it may have ended since
+	fresh    bool // it was opened just now
+}
+
 // sbCall runs call with a client for the configured Splunkbase account and
 // explains an error the API returned for lack of a session.
 //
-// With auth set the client logs in first. Otherwise the call is made
-// anonymously, and repeated after logging in if the API then asks for a
-// session: endpoints documented as public still do for unpublished apps.
+// With auth set the client carries a session: the one kept from an earlier
+// command, else a new one. Otherwise the call is made anonymously. Either way
+// the call is repeated after a login if the API asks for a session: the one
+// kept may have ended, and endpoints documented as public still want one for
+// apps that are not published.
 func sbCall(cmd *cobra.Command, auth bool, call func(*splunkbase.Client) error) error {
-	client, loggedIn, err := newSplunkbaseClient(cmd, auth)
+	how := sbAnonymous
+	if auth {
+		how = sbStored
+	}
+	client, session, err := newSplunkbaseClient(cmd, how)
 	if err != nil {
 		return err
 	}
 	err = call(client)
-	if apiErr, ok := errors.AsType[*splunkbase.APIError](err); ok && apiErr.Unauthenticated() && !auth && !loggedIn {
-		if client, loggedIn, err = newSplunkbaseClient(cmd, true); err != nil {
-			return err
+	if apiErr, ok := errors.AsType[*splunkbase.APIError](err); ok && apiErr.Unauthenticated() && (session.stored || !session.loggedIn) {
+		if session.stored {
+			_, _ = sbForgetSession()
 		}
-		if loggedIn {
-			err = call(client)
-		} else {
-			err = apiErr
+		retry, retrySession, loginErr := newSplunkbaseClient(cmd, sbFresh)
+		if loginErr != nil {
+			return loginErr
+		}
+		if retrySession.fresh {
+			session = retrySession
+			err = call(retry)
 		}
 	}
-	return sbHint(err, loggedIn)
+	return sbHint(err, session.loggedIn)
 }
 
-// newSplunkbaseClient returns a client for the configured Splunkbase account.
-// With login set it opens a session when credentials are configured, in the
-// environment or the config file; otherwise the calls are anonymous. The bool
-// reports whether the client carries a session.
-func newSplunkbaseClient(cmd *cobra.Command, login bool) (*splunkbase.Client, bool, error) {
+// newSplunkbaseClient returns a client for the configured Splunkbase account
+// and says what session it carries. A cookie configured by the user stands in
+// for a session of spli's own; without an account the client is anonymous.
+func newSplunkbaseClient(cmd *cobra.Command, how sbLogin) (*splunkbase.Client, sbSession, error) {
 	cfg, err := config.Load()
 	if err != nil {
-		return nil, false, err
+		return nil, sbSession{}, err
 	}
 
-	var opts []splunkbase.Option
-	if baseURL := splunkbaseSetting(cfg, "url"); baseURL != "" {
-		opts = append(opts, splunkbase.WithBaseURL(baseURL))
-	}
+	baseURL := cmp.Or(splunkbaseSetting(cfg, "url"), splunkbase.DefaultBaseURL)
+	opts := []splunkbase.Option{splunkbase.WithBaseURL(baseURL)}
 	cookie := splunkbaseSetting(cfg, "cookie")
 	if cookie != "" {
 		opts = append(opts, splunkbase.WithCookie(cookie))
@@ -323,13 +345,21 @@ func newSplunkbaseClient(cmd *cobra.Command, login bool) (*splunkbase.Client, bo
 
 	username := splunkbaseSetting(cfg, "username")
 	password := splunkbaseSetting(cfg, "password")
-	if !login || cookie != "" || username == "" || password == "" {
-		return client, cookie != "", nil
+	if how == sbAnonymous || cookie != "" || username == "" || password == "" {
+		return client, sbSession{loggedIn: cookie != ""}, nil
+	}
+
+	if how == sbStored {
+		if stored, ok := sbLoadSession(baseURL, username); ok {
+			client.Restore(stored)
+			return client, sbSession{loggedIn: true, stored: true}, nil
+		}
 	}
 	if err := client.Login(cmd.Context(), username, password); err != nil {
-		return nil, false, err
+		return nil, sbSession{}, err
 	}
-	return client, true, nil
+	sbSaveSession(baseURL, username, client.Session())
+	return client, sbSession{loggedIn: true, fresh: true}, nil
 }
 
 // sbHint adds what to do next to an error the API returned for lack of a session.
