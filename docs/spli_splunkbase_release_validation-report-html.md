@@ -1,10 +1,11 @@
 ## spli splunkbase release validation-report-html
 
-Get the AppInspect validation report for a release, rendered as HTML
+Show a release's AppInspect report as HTML
 
 ### Synopsis
 
-Get the AppInspect validation report for a release, rendered as HTML. Pass download as a query parameter to receive it as a file attachment instead of inline HTML.
+Print the AppInspect validation report of a release as an HTML page. Redirect it
+to a file to open it in a browser.
 
 GET /api/v2/apps/{app_id}/releases/{release_id}/validation_report_html/
 
@@ -15,12 +16,12 @@ spli splunkbase release validation-report-html <app_id> <release_id> [flags]
 ### Options
 
 ```
-      --download string     
-  -h, --help[=true|false]   help for validation-report-html
-      --jsonpath string     gjson path selecting what to print (default "@pretty")
+      --download string     Set to any value to get the report as a file attachment
+  -h, --help[=true|false]   Show help for validation-report-html
+      --jsonpath string     Part of the output to print, as a gjson path (default "@pretty")
 ```
 
 ### SEE ALSO
 
-* [spli splunkbase release](spli_splunkbase_release.md)	 - Splunkbase release API
+* [spli splunkbase release](spli_splunkbase_release.md)	 - List, edit and download the releases of an app
 

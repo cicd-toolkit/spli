@@ -4,9 +4,10 @@ Show the system messages
 
 ### Synopsis
 
-Print the system messages Splunk Web shows in its Messages menu.
+Print the system messages that Splunk Web shows in its Messages menu, such as a
+pending restart.
 
-Use --jsonpath to select part of the output:
+For example, their severities alone:
 
   spli messages --jsonpath "entry.#.content.severity|@pretty"
 
@@ -17,11 +18,11 @@ spli messages [flags]
 ### Options
 
 ```
-  -h, --help[=true|false]   help for messages
-      --jsonpath string     gjson path selecting what to print (default "entry.#.content|@pretty")
+  -h, --help[=true|false]   Show help for messages
+      --jsonpath string     Part of the output to print, as a gjson path (default "entry.#.content|@pretty")
 ```
 
 ### SEE ALSO
 
-* [spli](spli.md)	 - splunk cli
+* [spli](spli.md)	 - Command-line tool for Splunk, Splunkbase and AppInspect
 

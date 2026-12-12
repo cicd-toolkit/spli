@@ -1,10 +1,10 @@
 ## spli splunkbase app rating get
 
-Return the requesting user's rating for an app, if one exists
+Show your rating of an app
 
 ### Synopsis
 
-Return the requesting user's rating for an app, if one exists.
+Show the rating you gave an app, or null if you gave none.
 
 GET /api/v2/apps/{app_id}/rating/
 
@@ -15,11 +15,11 @@ spli splunkbase app rating get <app_id> [flags]
 ### Options
 
 ```
-  -h, --help[=true|false]   help for get
-      --jsonpath string     gjson path selecting what to print (default "@pretty")
+  -h, --help[=true|false]   Show help for get
+      --jsonpath string     Part of the output to print, as a gjson path (default "@pretty")
 ```
 
 ### SEE ALSO
 
-* [spli splunkbase app rating](spli_splunkbase_app_rating.md)	 - Splunkbase app rating API
+* [spli splunkbase app rating](spli_splunkbase_app_rating.md)	 - Show and set your rating of an app
 

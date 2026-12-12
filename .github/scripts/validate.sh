@@ -24,5 +24,12 @@ if git show-ref --tags | grep -q "refs/tags/$CHANGELOG_VERSION"; then
     exit 1
 fi
 
+# The Homebrew formula builds the tag it names, so it must name this release.
+FORMULA_VERSION="$(sed -n 's/.*tag: "\([^"]*\)".*/\1/p' Formula/spli.rb)"
+if [ "$FORMULA_VERSION" != "$CHANGELOG_VERSION" ]; then
+  echo "Formula/spli.rb builds tag '$FORMULA_VERSION' but the changelog releases $CHANGELOG_VERSION, exiting."
+  exit 1
+fi
+
 echo "Version $CHANGELOG_VERSION successfully validated"
 echo "IMAGEVERSION=$CHANGELOG_VERSION" >> $GITHUB_ENV

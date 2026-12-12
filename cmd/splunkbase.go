@@ -27,13 +27,20 @@ func splunkbaseSetting(cfg *config.Config, name string) string {
 func newSplunkbaseCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "splunkbase",
-		Short: "Work with Splunkbase",
-		Long: `Search, inspect and publish apps on Splunkbase through its v2 REST API.
+		Short: "Search, edit and publish apps on Splunkbase",
+		Long: `Search, edit and publish apps on Splunkbase through its v2 REST API. There is
+one command per endpoint of the API, plus "search" and "upload", which combine
+several.
 
-Public endpoints need no account. For the others, the splunk.com account is
+What anyone can see needs no account. For the rest, the splunk.com account is
 taken from the environment variables SPLUNKBASE_USERNAME and
 SPLUNKBASE_PASSWORD, else from the config file, where "spli splunkbase setup"
 stores it.`,
+		Example: `  spli splunkbase search aws
+  spli splunkbase info Splunk_TA_windows
+  spli splunkbase app create --draft --name "My App" --jsonpath id
+  spli splunkbase upload 1234 my_app-1.0.0.tgz
+  spli splunkbase release download my_app 1.0.0`,
 		Aliases: []string{"sb"},
 	}
 	cmd.AddCommand(newSplunkbaseSetupCmd(), newSplunkbaseSearchCmd(), newSplunkbaseUploadCmd())
@@ -45,12 +52,16 @@ func newSplunkbaseSetupCmd() *cobra.Command {
 	var username, password string
 	cmd := &cobra.Command{
 		Use:   "setup",
-		Short: "Store the Splunkbase account",
+		Short: "Store the splunk.com account used for Splunkbase and AppInspect",
 		Long: `Store the splunk.com username and password used for Splunkbase and AppInspect
 in ~/.spli/config.
 
 The environment variables SPLUNKBASE_USERNAME and SPLUNKBASE_PASSWORD take
-priority over the stored account, so nothing needs storing where they are set.`,
+priority over the stored account, so nothing needs storing where they are set.
+
+The username and the password are asked for unless given as flags.`,
+		Example: `  spli splunkbase setup
+  spli splunkbase setup --username me --password ...`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			var err error
@@ -79,8 +90,8 @@ priority over the stored account, so nothing needs storing where they are set.`,
 			return err
 		},
 	}
-	cmd.Flags().StringVarP(&username, "username", "n", "", "Username for login")
-	cmd.Flags().StringVarP(&password, "password", "p", "", "Password for login")
+	cmd.Flags().StringVarP(&username, "username", "n", "", "Username on splunk.com")
+	cmd.Flags().StringVarP(&password, "password", "p", "", "Password on splunk.com")
 	return cmd
 }
 
@@ -89,8 +100,11 @@ func newSplunkbaseSearchCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "search <text>",
 		Short: "Search Splunkbase apps by name or description",
-		Long:  "Search Splunkbase apps by name or description and print their names and IDs. `splunkbase app list` offers every filter.",
-		Args:  cobra.ExactArgs(1),
+		Long: `Search the published apps by name or description and print their names and
+IDs, the most relevant first. "splunkbase app list" offers every filter.`,
+		Example: `  spli splunkbase search aws
+  spli splunkbase search "windows add-on" --limit 3`,
+		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			list, ok := splunkbase.Lookup("app", "list")
 			if !ok {
@@ -109,7 +123,7 @@ func newSplunkbaseSearchCmd() *cobra.Command {
 			return printJSON(cmd, resp.Body)
 		},
 	}
-	cmd.Flags().IntVar(&limit, "limit", 10, "maximum number of apps to print")
+	cmd.Flags().IntVar(&limit, "limit", 10, "Maximum number of apps to print")
 	addJSONPath(cmd, "results.#.{name:app_name,app_id,id}|@pretty")
 	return cmd
 }
@@ -134,7 +148,8 @@ unless the app accepted it already. "splunkbase agreement get" prints the
 agreement; --accept-agreement=false leaves it unaccepted.`,
 		Example: `  spli splunkbase app create --draft --name "My App" --jsonpath id
   spli splunkbase upload 1234 my_app-1.0.0.tgz`,
-		Args: cobra.ExactArgs(2),
+		Args:              cobra.ExactArgs(2),
+		ValidArgsFunction: completePackageAt(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			appID, path := args[0], args[1]
 			if _, err := os.Stat(path); err != nil {
@@ -171,13 +186,13 @@ agreement; --accept-agreement=false leaves it unaccepted.`,
 			return nil
 		},
 	}
-	cmd.Flags().BoolVar(&noWait, "no-wait", false, "print the package ID without waiting for the validation")
+	cmd.Flags().BoolVar(&noWait, "no-wait", false, "Print the package ID without waiting for the validation")
 	cmd.Flags().BoolVar(&acceptAgreement, "accept-agreement", true, acceptAgreementHelp)
 	addJSONPath(cmd, "@pretty")
 	return cmd
 }
 
-const acceptAgreementHelp = "accept the current Splunk Developer Agreement for the app, unless it has been accepted already"
+const acceptAgreementHelp = "Accept the current Splunk Developer Agreement for the app, unless it is accepted already"
 
 // sbAcceptAgreement accepts the current Splunk Developer Agreement for an app
 // and says so when it does: it is a legal agreement made in the user's name.

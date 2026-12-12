@@ -2,16 +2,28 @@
 
 Delete an installed app
 
+### Synopsis
+
+Delete an app from the instance, after asking for confirmation. --yes skips the
+question.
+
 ```
 spli app delete <app> [flags]
+```
+
+### Examples
+
+```
+  spli app delete my_app
+  spli app delete my_app --yes
 ```
 
 ### Options
 
 ```
-  -h, --help[=true|false]   help for delete
-      --jsonpath string     gjson path selecting what to print (default "@pretty")
-      --yes[=true|false]    confirm deletion
+  -h, --help[=true|false]   Show help for delete
+      --jsonpath string     Part of the output to print, as a gjson path (default "@pretty")
+      --yes[=true|false]    Delete without asking for confirmation
 ```
 
 ### SEE ALSO

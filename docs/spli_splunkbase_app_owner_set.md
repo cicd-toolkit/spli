@@ -1,10 +1,15 @@
 ## spli splunkbase app owner set
 
-Update fields that only the app owner can change
+Offer an app to a new owner
 
 ### Synopsis
 
-Update fields that only the app owner can change.
+Start transferring an app to the user named in --created-by. Only the app's
+owner can do this.
+
+Ownership changes once that user accepts, with "splunkbase owner-transfer update
+<id> --event accept". Until then the request is pending, and the app can have no
+other.
 
 POST /api/v2/apps/{app_id}/owner_update/
 
@@ -16,12 +21,12 @@ spli splunkbase app owner set <app_id> [flags]
 
 ```
       --created-by string   Username of the user to transfer ownership to
-      --data string         Body fields as a JSON object, or @file to read it from a file; flags override it
-  -h, --help[=true|false]   help for set
-      --jsonpath string     gjson path selecting what to print (default "@pretty")
+      --data string         Body fields as a JSON object, or @file to read them from a file; flags override them
+  -h, --help[=true|false]   Show help for set
+      --jsonpath string     Part of the output to print, as a gjson path (default "@pretty")
 ```
 
 ### SEE ALSO
 
-* [spli splunkbase app owner](spli_splunkbase_app_owner.md)	 - Splunkbase app owner API
+* [spli splunkbase app owner](spli_splunkbase_app_owner.md)	 - Offer an app to a new owner
 

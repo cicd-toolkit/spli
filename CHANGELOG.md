@@ -3,6 +3,13 @@
 All notable changes are documented in this file
 
 
+## 2.2.0
+
+- `spli completion bash|zsh|fish|powershell` prints a shell completion script. Tab completes commands and flags, and also profiles, the apps installed on the instance, app package files and the choices of Splunkbase flags
+- Homebrew: `brew tap cicd-toolkit/spli https://github.com/cicd-toolkit/spli`, then `brew install spli`; the shell completions are installed with it
+- Fixed: `app list` returned only the first 30 apps
+- Help reviewed: every command has a short description that tells it apart from its neighbours, a longer one written for the command line rather than the API, and examples where they help; every flag is described
+
 ## 2.1.0
 
 - `SPLUNKBASE_USERNAME` and `SPLUNKBASE_PASSWORD` set the splunk.com account of `splunkbase` and `inspect`, taking priority over the one stored in the config file

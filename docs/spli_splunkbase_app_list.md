@@ -1,10 +1,13 @@
 ## spli splunkbase app list
 
-Search and list publicly discoverable apps (public and approved) matching the given filters
+Search the published apps
 
 ### Synopsis
 
-Search and list publicly discoverable apps (public and approved) matching the given filters. Publicly accessible; private, unapproved, and draft apps are never returned here regardless of authentication.
+Search and list the apps anyone can find on Splunkbase, with every filter the
+site offers. Private, unapproved and draft apps are never listed, whoever asks.
+
+"splunkbase search" is a shortcut for a search by text.
 
 GET /api/v2/apps/
 
@@ -28,13 +31,13 @@ spli splunkbase app list [flags]
       --cloud-compatible string              Filter by whether the latest release is compatible with Splunk Cloud (false, true)
       --content strings                      Filter by content types included in the latest release
       --fips-compatibility string            Filter by whether the latest release is FIPS compatible (false, true)
-  -h, --help[=true|false]                    help for list
+  -h, --help[=true|false]                    Show help for list
       --highly-rated string                  Filter by whether the app's average rating is at least four stars (false, true)
       --ids ints                             Filter by one or more numeric Splunkbase app IDs
       --include strings                      Comma-separated list of optional fields to include in the response
       --install-method-distributed strings   Filter by Cloud compatibility for the Classic architecture
-      --instance-type string                 Filters release-related query parameters (version_compatibility, platform, etc.) against the cloud default release instead of the enterprise default release (cloud)
-      --jsonpath string                      gjson path selecting what to print (default "@pretty")
+      --instance-type string                 Apply the release filters (versions, platform and so on) to each app's default release for Splunk Cloud instead of the one for Splunk Enterprise (cloud)
+      --jsonpath string                      Part of the output to print, as a gjson path (default "@pretty")
       --limit int                            Number of results to return per page
       --mcp-tools string                     Filter for apps whose latest release has MCP tools enabled (false, true)
       --order string                         Sort apps by release date, relevance, popularity, or install method (install_method_distributed, install_method_single, latest, popular, relevance)
@@ -56,5 +59,5 @@ spli splunkbase app list [flags]
 
 ### SEE ALSO
 
-* [spli splunkbase app](spli_splunkbase_app.md)	 - Splunkbase app API
+* [spli splunkbase app](spli_splunkbase_app.md)	 - Create, edit and publish apps
 

@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -155,9 +156,18 @@ func (s *Server) serverInfo(w http.ResponseWriter, _ *http.Request) {
 	}}})
 }
 
-func (s *Server) listApps(w http.ResponseWriter, _ *http.Request) {
+// listApps pages like Splunk: 30 entries unless count says otherwise, and
+// all of them for a count of 0.
+func (s *Server) listApps(w http.ResponseWriter, r *http.Request) {
+	count := 30
+	if n, err := strconv.Atoi(r.URL.Query().Get("count")); err == nil {
+		count = n
+	}
 	entries := []any{}
 	for _, name := range s.Apps() {
+		if count > 0 && len(entries) == count {
+			break
+		}
 		entries = append(entries, appEntry(name))
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"entry": entries})

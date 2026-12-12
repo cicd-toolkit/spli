@@ -13,11 +13,11 @@ spli restartui [flags]
 ### Options
 
 ```
-  -h, --help[=true|false]   help for restartui
-      --jsonpath string     gjson path selecting what to print (default "@pretty")
+  -h, --help[=true|false]   Show help for restartui
+      --jsonpath string     Part of the output to print, as a gjson path (default "@pretty")
 ```
 
 ### SEE ALSO
 
-* [spli](spli.md)	 - splunk cli
+* [spli](spli.md)	 - Command-line tool for Splunk, Splunkbase and AppInspect
 

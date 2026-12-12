@@ -5,8 +5,8 @@ var appEndpoints = []Endpoint{
 	{
 		Group: "app", Name: "list",
 		Method: "GET", Path: "/apps/", Auth: true,
-		Summary:     "Search and list publicly discoverable apps (public and approved) matching the given filters",
-		Description: "Search and list publicly discoverable apps (public and approved) matching the given filters. Publicly accessible; private, unapproved, and draft apps are never returned here regardless of authentication.",
+		Summary:     "Search the published apps",
+		Description: "Search and list the apps anyone can find on Splunkbase, with every filter the site offers. Private, unapproved and draft apps are never listed, whoever asks.\n\n\"splunkbase search\" is a shortcut for a search by text.",
 		Query: []Param{
 			{Name: "agents", Type: String, Enum: []string{"false", "true"}, Help: "Filter for apps whose latest release uses the Splunk AI library"},
 			{Name: "ai_content", Type: Strings, Enum: []string{"agents", "mcp_tools"}, Help: "Filter for apps whose latest release has the selected AI content features"},
@@ -25,7 +25,7 @@ var appEndpoints = []Endpoint{
 			{Name: "ids", Type: Ints, Help: "Filter by one or more numeric Splunkbase app IDs"},
 			{Name: "include", Type: Strings, Help: "Comma-separated list of optional fields to include in the response"},
 			{Name: "install_method_distributed", Type: Strings, Help: "Filter by Cloud compatibility for the Classic architecture"},
-			{Name: "instance_type", Type: String, Enum: []string{"cloud"}, Help: "Filters release-related query parameters (version_compatibility, platform, etc.) against the cloud default release instead of the enterprise default release"},
+			{Name: "instance_type", Type: String, Enum: []string{"cloud"}, Help: "Apply the release filters (versions, platform and so on) to each app's default release for Splunk Cloud instead of the one for Splunk Enterprise"},
 			{Name: "limit", Type: Int, Help: "Number of results to return per page"},
 			{Name: "mcp_tools", Type: String, Enum: []string{"false", "true"}, Help: "Filter for apps whose latest release has MCP tools enabled"},
 			{Name: "order", Type: String, Enum: []string{"install_method_distributed", "install_method_single", "latest", "popular", "relevance"}, Help: "Sort apps by release date, relevance, popularity, or install method"},
@@ -48,8 +48,8 @@ var appEndpoints = []Endpoint{
 	{
 		Group: "app", Name: "create",
 		Method: "POST", Path: "/apps/", Auth: true,
-		Summary:     "Create a new app",
-		Description: "Create a new app. Supports two modes via the draft form field: draft creation (a lightweight placeholder completed later via /submit) or the legacy full app upload flow, which takes a package file, validates it asynchronously, and returns a package_id to poll for validation status.",
+		Summary:     "Create an app",
+		Description: "Create an app. With --draft it is a placeholder to complete later: upload a package with \"splunkbase upload\", fill in what \"splunkbase app required-fields\" lists, then publish it with \"splunkbase app submit\". A draft can still be deleted.\n\nUse --draft: without it Splunkbase expects the app's package in the same request, which this command does not send.",
 		Encoding:    Multipart,
 		Body: []Param{
 			{Name: "draft", Type: Bool, Help: "Create a lightweight draft, completed later with submit"},
@@ -83,14 +83,14 @@ var appEndpoints = []Endpoint{
 	{
 		Group: "app", Name: "get",
 		Method: "GET", Path: "/apps/{app_id}/", Auth: true,
-		Summary:     "Get app details by app_id (string) or numeric ID",
-		Description: "Get app details by app_id (string) or numeric ID. Editors/owners receive additional editor-only fields in the response.",
+		Summary:     "Show an app",
+		Description: "Show an app's details. <app_id> is the app's ID, either its name, such as Splunk_TA_windows, or its number. Editors and owners of the app see more fields.",
 	},
 	{
 		Group: "app", Name: "replace",
 		Method: "PUT", Path: "/apps/{app_id}/", Auth: true,
-		Summary:     "Replace an app's editable metadata fields",
-		Description: "Replace an app's editable metadata fields. Restricted to app editors. Returns the full app detail response (same shape as retrieve), not just the updated fields.",
+		Summary:     "Set all of an app's listing details",
+		Description: "Set the details of an app's listing in one call. The API refuses the call when a required detail, such as the license name, is missing; \"splunkbase app update\" changes some details and leaves the rest. Only the app's editors can do this.\n\nThe app's details are printed.",
 		Encoding:    JSONBody,
 		Body: []Param{
 			{Name: "license_name", Type: String, Help: "The name of the app's license"},
@@ -123,8 +123,8 @@ var appEndpoints = []Endpoint{
 	{
 		Group: "app", Name: "update",
 		Method: "PATCH", Path: "/apps/{app_id}/", Auth: true,
-		Summary:     "Update a subset of an app's editable metadata fields",
-		Description: "Update a subset of an app's editable metadata fields. Restricted to app editors. Returns the full app detail response (same shape as retrieve), not just the updated fields.",
+		Summary:     "Change some of an app's listing details",
+		Description: "Change the listing details you name and leave the others as they are. Only the app's editors can do this.\n\nThe app's details are printed.",
 		Encoding:    JSONBody,
 		Body: []Param{
 			{Name: "license_name", Type: String, Help: "The name of the app's license"},
@@ -158,18 +158,19 @@ var appEndpoints = []Endpoint{
 		Group: "app", Name: "delete",
 		Method: "DELETE", Path: "/apps/{app_id}/", Auth: true,
 		Summary:     "Delete a draft app",
-		Description: "Delete a draft app. Only draft apps can be deleted.",
+		Description: "Delete an app that is still a draft. An app that was submitted can only be archived.",
 	},
 	{
 		Group: "app", Name: "approval",
 		Method: "GET", Path: "/apps/{app_id}/approval/", Auth: true,
-		Summary: "Get latest app approval status",
+		Summary:     "Show an app's approval status",
+		Description: "Show whether the app's latest submission was approved, and the reasons if it was rejected.",
 	},
 	{
 		Group: "app", Name: "archive",
 		Method: "POST", Path: "/apps/{app_id}/archive/", Auth: true,
-		Summary:     "Archive an app, providing a reason",
-		Description: "Archive an app, providing a reason. Restricted to app editors.",
+		Summary:     "Archive an app",
+		Description: "Archive an app, for the reason given in --archive-reason. Only the app's editors can do this. \"splunkbase app reinstate\" undoes it.",
 		Encoding:    JSONBody,
 		Body: []Param{
 			{Name: "archive_reason", Type: String, Help: "The reason the app is being archived"},
@@ -178,13 +179,15 @@ var appEndpoints = []Endpoint{
 	{
 		Group: "app", Name: "inquire",
 		Method: "GET", Path: "/apps/{app_id}/inquire/", Auth: true,
-		Summary: "Get the inquiry URL for a restricted-access app, so the requester can ask for access",
+		Summary:     "Show where to ask for access to a restricted app",
+		Description: "Print the URL where access to a restricted app is requested. An app that anyone can download has none.",
 	},
 	{
 		Group: "app owner", Name: "set",
 		Method: "POST", Path: "/apps/{app_id}/owner_update/", Auth: true,
-		Summary:  "Update fields that only the app owner can change",
-		Encoding: JSONBody,
+		Summary:     "Offer an app to a new owner",
+		Description: "Start transferring an app to the user named in --created-by. Only the app's owner can do this.\n\nOwnership changes once that user accepts, with \"splunkbase owner-transfer update <id> --event accept\". Until then the request is pending, and the app can have no other.",
+		Encoding:    JSONBody,
 		Body: []Param{
 			{Name: "created_by", Type: String, Help: "Username of the user to transfer ownership to"},
 		},
@@ -192,8 +195,9 @@ var appEndpoints = []Endpoint{
 	{
 		Group: "app owner", Name: "update",
 		Method: "PATCH", Path: "/apps/{app_id}/owner_update/", Auth: true,
-		Summary:  "Update fields that only the app owner can change",
-		Encoding: JSONBody,
+		Summary:     "Offer an app to a new owner, sent as PATCH",
+		Description: "The same as \"splunkbase app owner set\"; the API accepts both methods.",
+		Encoding:    JSONBody,
 		Body: []Param{
 			{Name: "created_by", Type: String, Help: "Username of the user to transfer ownership to"},
 		},
@@ -201,14 +205,14 @@ var appEndpoints = []Endpoint{
 	{
 		Group: "app ownership", Name: "get",
 		Method: "GET", Path: "/apps/{app_id}/ownership/", Auth: true,
-		Summary:     "Get an app's ownership and attribution metadata",
-		Description: "Get an app's ownership and attribution metadata. Restricted to app editors.",
+		Summary:     "Show who an app is attributed to",
+		Description: "Show an app's ownership details: its PM and EM owners, its BOM URL, and whether it is attributed to Splunk, Cisco, a partner or an individual. Only the app's editors can do this.",
 	},
 	{
 		Group: "app ownership", Name: "replace",
 		Method: "PUT", Path: "/apps/{app_id}/ownership/", Auth: true,
-		Summary:     "Update a subset of an app's ownership and attribution metadata",
-		Description: "Update a subset of an app's ownership and attribution metadata. Restricted to app editors.",
+		Summary:     "Change an app's ownership details, sent as PUT",
+		Description: "The same as \"splunkbase app ownership update\"; the API accepts both methods.",
 		Encoding:    JSONBody,
 		Body: []Param{
 			{Name: "pm_owner", Type: String, Help: "Username of the app's PM owner"},
@@ -220,8 +224,8 @@ var appEndpoints = []Endpoint{
 	{
 		Group: "app ownership", Name: "update",
 		Method: "PATCH", Path: "/apps/{app_id}/ownership/", Auth: true,
-		Summary:     "Update a subset of an app's ownership and attribution metadata",
-		Description: "Update a subset of an app's ownership and attribution metadata. Restricted to app editors.",
+		Summary:     "Change an app's ownership details",
+		Description: "Change the ownership details you name: the PM and EM owners, the BOM URL, and who the app is attributed to. Only the app's editors can do this.",
 		Encoding:    JSONBody,
 		Body: []Param{
 			{Name: "pm_owner", Type: String, Help: "Username of the app's PM owner"},
@@ -233,13 +237,15 @@ var appEndpoints = []Endpoint{
 	{
 		Group: "app rating", Name: "get",
 		Method: "GET", Path: "/apps/{app_id}/rating/", Auth: true,
-		Summary: "Return the requesting user's rating for an app, if one exists",
+		Summary:     "Show your rating of an app",
+		Description: "Show the rating you gave an app, or null if you gave none.",
 	},
 	{
 		Group: "app rating", Name: "set",
 		Method: "POST", Path: "/apps/{app_id}/rating/", Auth: true,
-		Summary:  "Submit or update the requesting user's rating for an app",
-		Encoding: JSONBody,
+		Summary:     "Rate an app from 1 to 5 stars",
+		Description: "Give an app your rating, or change the one you gave. The app's rating count and average are printed.",
+		Encoding:    JSONBody,
 		Body: []Param{
 			{Name: "user_rating", Type: Int, Required: true, Enum: []string{"1", "2", "3", "4", "5"}, Help: "The rating to submit, from 1 to 5 stars"},
 		},
@@ -247,41 +253,43 @@ var appEndpoints = []Endpoint{
 	{
 		Group: "app", Name: "reinstate",
 		Method: "POST", Path: "/apps/{app_id}/reinstate/", Auth: true,
-		Summary: "Reinstate a manually archived app, if it currently meets reinstatement criteria",
+		Summary:     "Bring an archived app back",
+		Description: "Reinstate an app that was archived by hand. The API refuses it for a draft and for an app that is not archived.",
 	},
 	{
 		Group: "app", Name: "reinstate-update",
 		Method: "PATCH", Path: "/apps/{app_id}/reinstate/", Auth: true,
-		Summary: "Reinstate a manually archived app, if it currently meets reinstatement criteria",
+		Summary:     "Bring an archived app back, sent as PATCH",
+		Description: "The same as \"splunkbase app reinstate\"; the API accepts both methods.",
 	},
 	{
 		Group: "app", Name: "submit",
 		Method: "POST", Path: "/apps/{app_id}/submit/", Auth: true,
 		Summary:     "Submit a draft app for publication",
-		Description: "Submit a draft app for publication. Fails if required fields are incomplete - use /required_fields to check readiness first.",
+		Description: "Submit a draft app for publication. While a required field is missing the API refuses the call and names it; \"splunkbase app required-fields\" lists them beforehand.\n\nA submitted app can no longer be deleted, only archived.",
 	},
 	{
 		Group: "app", Name: "upload",
 		Method: "POST", Path: "/apps/{app_id}/upload/", Auth: true,
-		Summary:     "Upload a new package for an app using a presigned S3 URL",
-		Description: "Upload a new package for an app using a presigned S3 URL. First obtain a presigned URL via POST /api/v2/presigned_url/, upload the package file to S3, then call this endpoint with the returned s3_key. After upload, poll GET /api/v2/apps/validation/{package_id}/ with the returned package ID to check validation status.",
+		Summary:     "Register a package already sent to storage",
+		Description: "Tell Splunkbase that a package was sent to the storage that \"splunkbase presigned-url\" named, giving its --filename and --s3-key. The ID of the new package is printed; \"splunkbase package validation\" reports how its validation went.\n\n\"splunkbase upload\" does all of these steps in one command.",
 		Encoding:    Multipart,
 		Body: []Param{
 			{Name: "filename", Type: String, Required: true, Help: "Original filename of the package (e.g. 'my_app-1.0.0.tgz')"},
-			{Name: "s3_key", Type: String, Required: true, Help: "S3 object key returned by POST /api/v2/presigned_url/ after uploading the package to S3"},
+			{Name: "s3_key", Type: String, Required: true, Help: "Key of the uploaded file: the key field of the form that presigned-url returned"},
 		},
 	},
 	{
 		Group: "package", Name: "validation",
 		Method: "GET", Path: "/apps/validation/{package_id}/", Auth: true,
-		Summary:     "Poll for the validation result of an uploaded package",
-		Description: "Poll for the validation result of an uploaded package. If validation is still in progress, long-polls for up to 25 seconds before returning a pending result.",
+		Summary:     "Show the validation result of an uploaded package",
+		Description: "Show whether an uploaded package passed validation, and why not if it failed. While the validation is running, the call waits up to 25 seconds before answering that it is pending.",
 	},
 	{
 		Group: "", Name: "presigned-url",
 		Method: "POST", Path: "/presigned_url/", Auth: true,
-		Summary:     "Returns a presigned S3 POST URL and required form fields for uploading a release package directly to S3",
-		Description: "Returns a presigned S3 POST URL and required form fields for uploading a release package directly to S3. Upload the file with the returned url/fields, then reference the resulting object's S3 key when creating the release. Subject to a monthly upload quota per user.",
+		Summary:     "Get a one-time form for sending a package to storage",
+		Description: "Get the URL and the form fields with which to send a package file straight to Splunkbase's storage. After sending the file, register it with \"splunkbase app upload\", passing the form's key as --s3-key.\n\n\"splunkbase upload\" does all of these steps in one command. Each user has a monthly upload quota.",
 		Encoding:    JSONBody,
 		Body: []Param{
 			{Name: "filename", Type: String, Required: true, Help: "Original filename of the package (e.g. 'my_app-1.0.0.tgz')"},

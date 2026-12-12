@@ -1,10 +1,10 @@
 ## spli splunkbase agreement get
 
-Retrieve the current Splunk Developer Agreement
+Show the current Splunk Developer Agreement
 
 ### Synopsis
 
-Retrieve the current Splunk Developer Agreement.
+Print the current Splunk Developer Agreement: its ID, its version and its text.
 
 GET /api/v2/agreement/
 
@@ -15,11 +15,11 @@ spli splunkbase agreement get [flags]
 ### Options
 
 ```
-  -h, --help[=true|false]   help for get
-      --jsonpath string     gjson path selecting what to print (default "@pretty")
+  -h, --help[=true|false]   Show help for get
+      --jsonpath string     Part of the output to print, as a gjson path (default "@pretty")
 ```
 
 ### SEE ALSO
 
-* [spli splunkbase agreement](spli_splunkbase_agreement.md)	 - Splunkbase agreement API
+* [spli splunkbase agreement](spli_splunkbase_agreement.md)	 - Read and accept the Splunk Developer Agreement
 

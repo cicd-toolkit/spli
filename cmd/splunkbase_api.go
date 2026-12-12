@@ -29,6 +29,21 @@ func addSplunkbaseAPICommands(parent *cobra.Command) {
 	}
 }
 
+// sbGroupShort describes the commands that group the endpoints.
+var sbGroupShort = map[string]string{
+	"agreement":      "Read and accept the Splunk Developer Agreement",
+	"app":            "Create, edit and publish apps",
+	"app owner":      "Offer an app to a new owner",
+	"app ownership":  "Show and change who an app is attributed to",
+	"app rating":     "Show and set your rating of an app",
+	"icon":           "Upload or remove an app's icon",
+	"invitation":     "Invite users to an app and answer invitations",
+	"owner-transfer": "Answer requests to take over an app",
+	"package":        "Inspect the packages uploaded for an app",
+	"release":        "List, edit and download the releases of an app",
+	"screenshot":     "Manage the screenshots of an app",
+}
+
 // sbGroup returns the command for a group such as "app owner", creating it
 // and its parents on first use.
 func sbGroup(groups map[string]*cobra.Command, group string) *cobra.Command {
@@ -41,7 +56,7 @@ func sbGroup(groups map[string]*cobra.Command, group string) *cobra.Command {
 	}
 	cmd := &cobra.Command{
 		Use:   name,
-		Short: fmt.Sprintf("Splunkbase %s API", group),
+		Short: sbGroupShort[group],
 	}
 	sbGroup(groups, parentGroup).AddCommand(cmd)
 	groups[group] = cmd
@@ -62,12 +77,17 @@ func newSBEndpointCmd(ep splunkbase.Endpoint, name string) *cobra.Command {
 	// Splunk Developer Agreement, so submitting accepts it first.
 	isSubmit := ep.Group == "app" && ep.Name == "submit"
 
+	description := cmp.Or(ep.Description, ep.Summary+".")
+	if isSubmit {
+		description += "\n\nThe current Splunk Developer Agreement is accepted for the app first, in your name, unless the app accepted it already; --accept-agreement=false leaves it unaccepted."
+	}
+
 	var data, output string
 	var acceptAgreement bool
 	cmd := &cobra.Command{
 		Use:   use.String(),
 		Short: ep.Summary,
-		Long:  fmt.Sprintf("%s\n\n%s /api/v2%s", cmp.Or(ep.Description, ep.Summary+"."), ep.Method, ep.Path),
+		Long:  fmt.Sprintf("%s\n\n%s /api/v2%s", description, ep.Method, ep.Path),
 		Args:  cobra.ExactArgs(len(pathParams)),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			req := splunkbase.Request{PathArgs: args}
@@ -125,14 +145,14 @@ func newSBEndpointCmd(ep splunkbase.Endpoint, name string) *cobra.Command {
 		}
 	}
 	if ep.Encoding == splunkbase.JSONBody || ep.Encoding == splunkbase.Multipart {
-		cmd.Flags().StringVar(&data, "data", "", "Body fields as a JSON object, or @file to read it from a file; flags override it")
+		cmd.Flags().StringVar(&data, "data", "", "Body fields as a JSON object, or @file to read them from a file; flags override them")
 	}
 	if isSubmit {
-		cmd.Long += "\n\nThe current Splunk Developer Agreement is accepted for the app first, in your name,\nunless the app accepted it already; --accept-agreement=false leaves it unaccepted."
 		cmd.Flags().BoolVar(&acceptAgreement, "accept-agreement", true, acceptAgreementHelp)
 	}
 	if isDownload {
 		cmd.Flags().StringVarP(&output, "output", "o", "", "File to write the package to (default: its published file name)")
+		_ = cmd.MarkFlagFilename("output")
 	} else {
 		addJSONPath(cmd, "@pretty")
 	}
@@ -169,6 +189,13 @@ func sbAddFlags(cmd *cobra.Command, params []splunkbase.Param) {
 			flags.String(name, "", strings.TrimSpace(help+" (JSON)"))
 		default:
 			flags.String(name, "", help)
+		}
+
+		switch {
+		case p.Type == splunkbase.File:
+			_ = cmd.MarkFlagFilename(name)
+		case len(p.Enum) > 0:
+			completeFlagChoices(cmd, name, p.Enum...)
 		}
 	}
 }

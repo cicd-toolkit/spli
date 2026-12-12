@@ -20,24 +20,20 @@ func newInspectCmd() *cobra.Command {
 
 	cmd := &cobra.Command{
 		Use:   "inspect",
-		Short: "Run Splunk AppInspect API validation",
-		Long: `Run Splunk AppInspect API validation on an app package.
+		Short: "Validate an app package with AppInspect",
+		Long: `Send an app package to the Splunk AppInspect API, wait for the validation to
+finish and save its report as AppInspect_response.html in the current directory.
 
-This command submits an app package to the Splunk AppInspect API for validation,
-waits for the results, and downloads the report. If failures are detected, it
-compares them against expected failures in .appinspect_api.expect.yaml file.
+A validation without failures succeeds. One with failures succeeds only if the
+failed checks are exactly those listed, as top-level keys, in the file
+.appinspect_api.expect.yaml of the current directory.
 
 The splunk.com account comes from --username and --password, else from the
 environment variables SPLUNKBASE_USERNAME and SPLUNKBASE_PASSWORD, else from
 the config file ("spli splunkbase setup"), else it is asked for.`,
-		Example: `# Run AppInspect validation on an app
-spli inspect --app myapp.tar.gz
-
-# Run with specific tags
-spli inspect --app myapp.tar.gz --included-tags cloud --excluded-tags deprecated
-
-# Run with explicit credentials
-spli inspect --app myapp.tar.gz --username myuser --password mypass`,
+		Example: `  spli inspect --app my_app-1.0.0.tgz
+  spli inspect --app my_app-1.0.0.tgz --included-tags cloud --excluded-tags deprecated
+  spli inspect --app my_app-1.0.0.tgz --username me --password ...`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			username, password, err := splunkbaseCredentials(cmd, username, password)
 			if err != nil {
@@ -62,11 +58,12 @@ spli inspect --app myapp.tar.gz --username myuser --password mypass`,
 	}
 
 	cmd.Flags().StringVarP(&appPath, "app", "a", "", "Path to the app package file (required)")
-	cmd.Flags().StringVarP(&includedTags, "included-tags", "i", "", "Tags to include in validation")
-	cmd.Flags().StringVarP(&excludedTags, "excluded-tags", "e", "", "Tags to exclude from validation")
-	cmd.Flags().StringVarP(&username, "username", "u", "", "splunk.com username (default: SPLUNKBASE_USERNAME, else the config)")
-	cmd.Flags().StringVarP(&password, "password", "p", "", "splunk.com password (default: SPLUNKBASE_PASSWORD, else the config)")
-	cmd.Flags().BoolVarP(&verbose, "verbose", "v", false, "Enable verbose output")
+	_ = cmd.MarkFlagFilename("app", packageExtensions...)
+	cmd.Flags().StringVarP(&includedTags, "included-tags", "i", "", "Tags of the checks to run, separated by commas")
+	cmd.Flags().StringVarP(&excludedTags, "excluded-tags", "e", "", "Tags of the checks to skip, separated by commas")
+	cmd.Flags().StringVarP(&username, "username", "u", "", "Username on splunk.com (default: SPLUNKBASE_USERNAME, else the config)")
+	cmd.Flags().StringVarP(&password, "password", "p", "", "Password on splunk.com (default: SPLUNKBASE_PASSWORD, else the config)")
+	cmd.Flags().BoolVarP(&verbose, "verbose", "v", false, "Prefix each progress message with INFO:")
 	_ = cmd.MarkFlagRequired("app")
 
 	return cmd

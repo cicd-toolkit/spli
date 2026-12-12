@@ -1,10 +1,11 @@
 ## spli splunkbase app inquire
 
-Get the inquiry URL for a restricted-access app, so the requester can ask for access
+Show where to ask for access to a restricted app
 
 ### Synopsis
 
-Get the inquiry URL for a restricted-access app, so the requester can ask for access.
+Print the URL where access to a restricted app is requested. An app that anyone
+can download has none.
 
 GET /api/v2/apps/{app_id}/inquire/
 
@@ -15,11 +16,11 @@ spli splunkbase app inquire <app_id> [flags]
 ### Options
 
 ```
-  -h, --help[=true|false]   help for inquire
-      --jsonpath string     gjson path selecting what to print (default "@pretty")
+  -h, --help[=true|false]   Show help for inquire
+      --jsonpath string     Part of the output to print, as a gjson path (default "@pretty")
 ```
 
 ### SEE ALSO
 
-* [spli splunkbase app](spli_splunkbase_app.md)	 - Splunkbase app API
+* [spli splunkbase app](spli_splunkbase_app.md)	 - Create, edit and publish apps
 

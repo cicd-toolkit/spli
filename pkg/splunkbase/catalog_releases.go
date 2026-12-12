@@ -5,7 +5,8 @@ var releaseEndpoints = []Endpoint{
 	{
 		Group: "package", Name: "list",
 		Method: "GET", Path: "/apps/{app_id}/packages/", Auth: true,
-		Summary: "List uploaded packages for an app",
+		Summary:     "List the packages uploaded for an app",
+		Description: "List the packages uploaded for an app, with the outcome of their validation and the release each one became.",
 		Query: []Param{
 			{Name: "limit", Type: Int, Help: "Number of results to return per page"},
 			{Name: "page", Type: Int, Help: "A page number within the paginated result set"},
@@ -14,17 +15,20 @@ var releaseEndpoints = []Endpoint{
 	{
 		Group: "package", Name: "get",
 		Method: "GET", Path: "/apps/{app_id}/packages/{package_id}/", Auth: true,
-		Summary: "Get a single uploaded package for an app",
+		Summary:     "Show one uploaded package",
+		Description: "Show one package uploaded for an app: the outcome of its validation and the release it became.",
 	},
 	{
 		Group: "package", Name: "in-progress",
 		Method: "GET", Path: "/apps/{app_id}/packages/in_progress/", Auth: true,
-		Summary: "Check whether an app has a package validation currently in progress",
+		Summary:     "Show whether a package is being validated",
+		Description: "Show whether one of the app's packages is being validated right now.",
 	},
 	{
 		Group: "release", Name: "list",
 		Method: "GET", Path: "/apps/{app_id}/releases/", Auth: true,
-		Summary: "List releases for an app",
+		Summary:     "List an app's releases",
+		Description: "List the releases of an app, with their version, size, checksums and whether they passed validation.",
 		Query: []Param{
 			{Name: "limit", Type: Int, Help: "Number of results to return per page"},
 			{Name: "page", Type: Int, Help: "A page number within the paginated result set"},
@@ -33,8 +37,8 @@ var releaseEndpoints = []Endpoint{
 	{
 		Group: "release", Name: "replace",
 		Method: "PUT", Path: "/apps/{app_id}/releases/{release_id}/", Auth: true,
-		Summary:     "Update a release by SemVer name (e.g. 1.0.0) or numeric ID",
-		Description: "Update a release by SemVer name (e.g. 1.0.0) or numeric ID. The parent app can be identified by string or numeric app ID.",
+		Summary:     "Set a release's details",
+		Description: "Set the details of a release in one call. <release_id> is the release's version, such as 1.0.0, or its number. \"splunkbase release update\" changes some details and leaves the rest.",
 		Encoding:    JSONBody,
 		Body: []Param{
 			{Name: "release_notes", Type: String, Help: "Markdown-formatted release notes provided by the publisher"},
@@ -50,8 +54,8 @@ var releaseEndpoints = []Endpoint{
 	{
 		Group: "release", Name: "update",
 		Method: "PATCH", Path: "/apps/{app_id}/releases/{release_id}/", Auth: true,
-		Summary:     "Partially update a release by SemVer name (e.g. 1.0.0) or numeric ID",
-		Description: "Partially update a release by SemVer name (e.g. 1.0.0) or numeric ID. The parent app can be identified by string or numeric app ID.",
+		Summary:     "Change some of a release's details",
+		Description: "Change the details of a release that you name and leave the others as they are. <release_id> is the release's version, such as 1.0.0, or its number.",
 		Encoding:    JSONBody,
 		Body: []Param{
 			{Name: "release_notes", Type: String, Help: "Markdown-formatted release notes provided by the publisher"},
@@ -68,51 +72,54 @@ var releaseEndpoints = []Endpoint{
 		Group: "release", Name: "delete",
 		Method: "DELETE", Path: "/apps/{app_id}/releases/{release_id}/", Auth: true,
 		Summary:     "Delete a release",
-		Description: "Delete a release. The app's default release, or a release that has ever been made public, cannot be deleted.",
+		Description: "Delete a release. The app's default release, and a release that was ever public, cannot be deleted.",
 	},
 	{
 		Group: "release", Name: "custom-issues",
 		Method: "GET", Path: "/apps/{app_id}/releases/{release_id}/custom_issues/", Auth: true,
-		Summary: "Get a release's outstanding custom AppInspect issues that still need to be fixed",
+		Summary:     "List a release's open AppInspect issues",
+		Description: "List the custom AppInspect issues of a release that still need fixing.",
 	},
 	{
 		Group: "release", Name: "download",
 		Method: "GET", Path: "/apps/{app_id}/releases/{release_id}/download/", Auth: true,
-		Summary:     "Download a package for a given release",
-		Description: "Download a package for a given release. The app can be identified by string app_id or numeric ID. The release can be identified by SemVer name (e.g. 1.0.0) or numeric ID. This endpoint will return a 302 redirect to the file's CDN URL if the download is successful.",
+		Summary:     "Download a release's package",
+		Description: "Download the package of a release and print the path it was saved to: its published file name in the current directory, or the file named with --output. <release_id> is the release's version, such as 1.0.0, or its number.",
 		Query: []Param{
-			{Name: "lead", Type: String, Enum: []string{"true", "false"}, Help: "Analytics consent"},
+			{Name: "lead", Type: String, Enum: []string{"true", "false"}, Help: "Your analytics consent for this download"},
 		},
 	},
 	{
 		Group: "release", Name: "generated-metadata",
 		Method: "GET", Path: "/apps/{app_id}/releases/{release_id}/generated_metadata/", Auth: true,
-		Summary:     "Get AI-generated metadata for a release",
-		Description: "Get AI-generated metadata for a release. A release that has no analysis returns status UNAVAILABLE with a null result.",
+		Summary:     "Show the listing texts generated for a release",
+		Description: "Show the texts Splunkbase generated for a release with AI: summary, description, installation and troubleshooting. A release that was not analysed has the status UNAVAILABLE and no result.",
 	},
 	{
 		Group: "release", Name: "report-analysis",
 		Method: "GET", Path: "/apps/{app_id}/releases/{release_id}/report_analysis/", Auth: true,
-		Summary:     "Get presigned link to AppInspect report analysis for a release valid for 1 hour",
-		Description: "Get presigned link to AppInspect report analysis for a release valid for 1 hour. Only available for releases that failed AppInspect validation.",
+		Summary:     "Get a link to the analysis of a failed release",
+		Description: "Get a link, valid for one hour, to the analysis of a release's AppInspect report. Only releases that failed validation have one.",
 	},
 	{
 		Group: "release", Name: "validation-report-html",
 		Method: "GET", Path: "/apps/{app_id}/releases/{release_id}/validation_report_html/", Auth: true,
-		Summary:     "Get the AppInspect validation report for a release, rendered as HTML",
-		Description: "Get the AppInspect validation report for a release, rendered as HTML. Pass download as a query parameter to receive it as a file attachment instead of inline HTML.",
+		Summary:     "Show a release's AppInspect report as HTML",
+		Description: "Print the AppInspect validation report of a release as an HTML page. Redirect it to a file to open it in a browser.",
 		Query: []Param{
-			{Name: "download", Type: String},
+			{Name: "download", Type: String, Help: "Set to any value to get the report as a file attachment"},
 		},
 	},
 	{
 		Group: "release", Name: "validation-report",
 		Method: "GET", Path: "/apps/{app_id}/releases/{release_id}/validation_report/", Auth: true,
-		Summary: "Get the AppInspect validation report for a release, as JSON",
+		Summary:     "Show a release's AppInspect report as JSON",
+		Description: "Print the AppInspect validation report of a release as JSON.",
 	},
 	{
 		Group: "release", Name: "validation-status",
 		Method: "GET", Path: "/apps/{app_id}/releases/{release_id}/validation_status/", Auth: true,
-		Summary: "Get the AppInspect validation status for a release",
+		Summary:     "Show a release's AppInspect validation status",
+		Description: "Show whether the AppInspect validation of a release succeeded.",
 	},
 }

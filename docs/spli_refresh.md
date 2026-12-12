@@ -1,10 +1,11 @@
 ## spli refresh
 
-Reload configuration without restarting
+Reload the configuration without a restart
 
 ### Synopsis
 
-Reload the configuration of every refreshable endpoint, like the /debug/refresh page of Splunk Web.
+Reload the configuration of every endpoint that can be refreshed, like the
+/debug/refresh page of Splunk Web. Changes that need a restart still need one.
 
 ```
 spli refresh [flags]
@@ -13,10 +14,10 @@ spli refresh [flags]
 ### Options
 
 ```
-  -h, --help[=true|false]   help for refresh
+  -h, --help[=true|false]   Show help for refresh
 ```
 
 ### SEE ALSO
 
-* [spli](spli.md)	 - splunk cli
+* [spli](spli.md)	 - Command-line tool for Splunk, Splunkbase and AppInspect
 

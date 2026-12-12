@@ -1,18 +1,18 @@
 ## spli splunkbase package
 
-Splunkbase package API
+Inspect the packages uploaded for an app
 
 ### Options
 
 ```
-  -h, --help[=true|false]   help for package
+  -h, --help[=true|false]   Show help for package
 ```
 
 ### SEE ALSO
 
-* [spli splunkbase](spli_splunkbase.md)	 - Work with Splunkbase
-* [spli splunkbase package get](spli_splunkbase_package_get.md)	 - Get a single uploaded package for an app
-* [spli splunkbase package in-progress](spli_splunkbase_package_in-progress.md)	 - Check whether an app has a package validation currently in progress
-* [spli splunkbase package list](spli_splunkbase_package_list.md)	 - List uploaded packages for an app
-* [spli splunkbase package validation](spli_splunkbase_package_validation.md)	 - Poll for the validation result of an uploaded package
+* [spli splunkbase](spli_splunkbase.md)	 - Search, edit and publish apps on Splunkbase
+* [spli splunkbase package get](spli_splunkbase_package_get.md)	 - Show one uploaded package
+* [spli splunkbase package in-progress](spli_splunkbase_package_in-progress.md)	 - Show whether a package is being validated
+* [spli splunkbase package list](spli_splunkbase_package_list.md)	 - List the packages uploaded for an app
+* [spli splunkbase package validation](spli_splunkbase_package_validation.md)	 - Show the validation result of an uploaded package
 

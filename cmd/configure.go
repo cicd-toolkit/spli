@@ -15,17 +15,18 @@ type setting struct {
 	flag         string   // command-line flag
 	env          []string // environment variables that answer the prompt
 	prompt       string
+	help         string // description of the flag
 	defaultValue string
 	secret       bool
 }
 
 var profileSettings = []setting{
-	{key: "host", flag: "host", env: []string{"SPLUNK_HOST"}, prompt: "Host", defaultValue: "localhost"},
-	{key: "username", flag: "username", env: []string{"SPLUNK_USERNAME"}, prompt: "Username", defaultValue: "admin"},
-	{key: "password", flag: "password", env: []string{"SPLUNK_PASSWORD"}, prompt: "Password", defaultValue: "admin", secret: true},
-	{key: "admin_port", flag: "adminport", env: []string{"SPLUNK_ADMIN_PORT", "SPLUNK_ADMINPORT"}, prompt: "admin port", defaultValue: "8089"},
-	{key: "web_port", flag: "webport", env: []string{"SPLUNK_WEB_PORT", "SPLUNK_PORT"}, prompt: "web port", defaultValue: "8000"},
-	{key: "protocol", flag: "webproto", env: []string{"SPLUNK_PROTOCOL", "SPLUNK_PROTO"}, prompt: "protocol", defaultValue: "http"},
+	{key: "host", flag: "host", env: []string{"SPLUNK_HOST"}, prompt: "Host", help: "Host name or address of the instance", defaultValue: "localhost"},
+	{key: "username", flag: "username", env: []string{"SPLUNK_USERNAME"}, prompt: "Username", help: "Account to sign in with", defaultValue: "admin"},
+	{key: "password", flag: "password", env: []string{"SPLUNK_PASSWORD"}, prompt: "Password", help: "Password of the account", defaultValue: "admin", secret: true},
+	{key: "admin_port", flag: "adminport", env: []string{"SPLUNK_ADMIN_PORT", "SPLUNK_ADMINPORT"}, prompt: "admin port", help: "Management port of the instance", defaultValue: "8089"},
+	{key: "web_port", flag: "webport", env: []string{"SPLUNK_WEB_PORT", "SPLUNK_PORT"}, prompt: "web port", help: "Port of Splunk Web", defaultValue: "8000"},
+	{key: "protocol", flag: "webproto", env: []string{"SPLUNK_PROTOCOL", "SPLUNK_PROTO"}, prompt: "protocol", help: "Protocol of Splunk Web, http or https", defaultValue: "http"},
 }
 
 func newConfigureCmd() *cobra.Command {
@@ -36,8 +37,13 @@ func newConfigureCmd() *cobra.Command {
 		Long: `Store the host, ports and account of a Splunk instance in a profile of
 ~/.spli/config.
 
-Each value is taken from its flag, else from its environment variable, else
-asked for interactively.`,
+Each value is taken from its flag, else from its environment variable
+(SPLUNK_HOST, SPLUNK_USERNAME, SPLUNK_PASSWORD, SPLUNK_ADMIN_PORT,
+SPLUNK_WEB_PORT, SPLUNK_PROTOCOL), else asked for interactively.
+
+The same variables override the stored profile whenever a command runs.`,
+		Example: `  spli configure
+  spli configure --profile prod --host splunk.example.com --webproto https`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			cfg, err := config.Load()
@@ -63,9 +69,11 @@ asked for interactively.`,
 	}
 
 	for _, s := range profileSettings {
-		cmd.Flags().String(s.flag, "", fmt.Sprintf("%s (default %q)", s.prompt, s.defaultValue))
+		cmd.Flags().String(s.flag, "", fmt.Sprintf("%s (default %q)", s.help, s.defaultValue))
 	}
-	cmd.Flags().StringVarP(&profile, "profile", "p", "", "profile to configure (default: the active profile)")
+	cmd.Flags().StringVarP(&profile, "profile", "p", "", "Profile to store the settings in (default: the active profile)")
+	completeFlag(cmd, "profile", completeProfiles)
+	completeFlagChoices(cmd, "webproto", "http", "https")
 	return cmd
 }
 
@@ -97,8 +105,13 @@ func newProfileCmd() *cobra.Command {
 	return &cobra.Command{
 		Use:   "profile [name]",
 		Short: "Show or set the active profile",
-		Long:  "Without an argument, list the profiles and mark the active one. With a profile name, make it the active profile.",
-		Args:  cobra.MaximumNArgs(1),
+		Long: `Without an argument, list the profiles and mark the active one with a star.
+With the name of a profile, make it the active one: the instance the other
+commands talk to. "spli configure --profile <name>" creates a profile.`,
+		Example: `  spli profile
+  spli profile prod`,
+		Args:              cobra.MaximumNArgs(1),
+		ValidArgsFunction: completeProfiles,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			cfg, err := config.Load()
 			if err != nil {

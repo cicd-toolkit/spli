@@ -34,7 +34,8 @@ func jsonCmd(use, short, long, defaultPath string, call func(*splunk.Client, con
 
 func newServerInfoCmd() *cobra.Command {
 	return jsonCmd("serverinfo", "Show the instance's server information",
-		"Print the server/info entry of the instance: version, roles, licence, hardware.",
+		"Print the server/info entry of the instance: version, roles, license and hardware.\n\n"+
+			"For example, the version alone:\n\n  spli serverinfo --jsonpath entry.0.content.version",
 		"@pretty", (*splunk.Client).ServerInfo)
 }
 
@@ -46,7 +47,7 @@ func newServerRolesCmd() *cobra.Command {
 
 func newRestartCmd() *cobra.Command {
 	return jsonCmd("restart", "Restart splunkd",
-		"Restart the Splunk server.", "@pretty", (*splunk.Client).Restart)
+		"Restart splunkd, the Splunk server, and with it Splunk Web. The command returns as soon as the restart is requested.", "@pretty", (*splunk.Client).Restart)
 }
 
 func newRestartUICmd() *cobra.Command {
@@ -56,8 +57,8 @@ func newRestartUICmd() *cobra.Command {
 
 func newMessagesCmd() *cobra.Command {
 	cmd := jsonCmd("messages", "Show the system messages",
-		"Print the system messages Splunk Web shows in its Messages menu.\n\n"+
-			"Use --jsonpath to select part of the output:\n\n"+
+		"Print the system messages that Splunk Web shows in its Messages menu, such as a pending restart.\n\n"+
+			"For example, their severities alone:\n\n"+
 			`  spli messages --jsonpath "entry.#.content.severity|@pretty"`,
 		"entry.#.content|@pretty", (*splunk.Client).Messages)
 	cmd.Aliases = []string{"message", "msg", "messsage"} // "messsage" was the command's original name
@@ -67,8 +68,8 @@ func newMessagesCmd() *cobra.Command {
 func newRefreshCmd() *cobra.Command {
 	return &cobra.Command{
 		Use:   "refresh",
-		Short: "Reload configuration without restarting",
-		Long:  "Reload the configuration of every refreshable endpoint, like the /debug/refresh page of Splunk Web.",
+		Short: "Reload the configuration without a restart",
+		Long:  "Reload the configuration of every endpoint that can be refreshed, like the /debug/refresh page of Splunk Web. Changes that need a restart still need one.",
 		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			client, err := splunkClient()
@@ -88,7 +89,7 @@ func newRefreshCmd() *cobra.Command {
 func newBumpCmd() *cobra.Command {
 	return &cobra.Command{
 		Use:   "bump",
-		Short: "Bump the static asset version",
+		Short: "Make browsers reload Splunk Web's static files",
 		Long:  "Increment the version of Splunk Web's static assets, like the /_bump page, so browsers reload cached JavaScript and CSS.",
 		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {

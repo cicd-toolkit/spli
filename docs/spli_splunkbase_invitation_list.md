@@ -1,10 +1,16 @@
 ## spli splunkbase invitation list
 
-List access invitations and grants
+List invitations to apps
 
 ### Synopsis
 
-List access invitations and grants. With app_id (app editors only): the people invited to the app and those who have accepted. The app owner is not listed. Without app_id: your own pending invitations. Each item's event is create for a pending invitation and accept for an accepted one; revoked access is not listed. Use search to find someone by name, email or username.
+With --app-id, list the people invited to an app and those who accepted; only
+the app's editors can do this, and the app's owner is not listed. Without it,
+list the invitations waiting for you.
+
+An item's event is create while the invitation is pending and accept once it was
+accepted. Revoked access is not listed. --search finds someone by name, email or
+username.
 
 GET /api/v2/invitations/
 
@@ -16,9 +22,9 @@ spli splunkbase invitation list [flags]
 
 ```
       --app-id int          Numeric ID of the app whose invitations and grants to list
-      --event string        A type of event (accept)
-  -h, --help[=true|false]   help for list
-      --jsonpath string     gjson path selecting what to print (default "@pretty")
+      --event string        Only list the invitations in this state (accept)
+  -h, --help[=true|false]   Show help for list
+      --jsonpath string     Part of the output to print, as a gjson path (default "@pretty")
       --limit int           Number of results to return per page
       --page int            A page number within the paginated result set
       --role string         Only return invitations and grants for this role (DOWNLOADER, EDITOR)
@@ -27,5 +33,5 @@ spli splunkbase invitation list [flags]
 
 ### SEE ALSO
 
-* [spli splunkbase invitation](spli_splunkbase_invitation.md)	 - Splunkbase invitation API
+* [spli splunkbase invitation](spli_splunkbase_invitation.md)	 - Invite users to an app and answer invitations
 

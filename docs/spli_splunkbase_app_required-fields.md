@@ -1,10 +1,11 @@
 ## spli splunkbase app required-fields
 
-Get which fields must be filled in before a draft app can be submitted for publication
+List what a draft app needs before it can be submitted
 
 ### Synopsis
 
-Get which fields must be filled in before a draft app can be submitted for publication. Required fields change based on the app's current state.
+List the fields a draft app must have before it can be submitted, and which of
+them are still missing. The list depends on the app's state.
 
 GET /api/v2/apps/{app_id}/required_fields/
 
@@ -15,11 +16,11 @@ spli splunkbase app required-fields <app_id> [flags]
 ### Options
 
 ```
-  -h, --help[=true|false]   help for required-fields
-      --jsonpath string     gjson path selecting what to print (default "@pretty")
+  -h, --help[=true|false]   Show help for required-fields
+      --jsonpath string     Part of the output to print, as a gjson path (default "@pretty")
 ```
 
 ### SEE ALSO
 
-* [spli splunkbase app](spli_splunkbase_app.md)	 - Splunkbase app API
+* [spli splunkbase app](spli_splunkbase_app.md)	 - Create, edit and publish apps
 
