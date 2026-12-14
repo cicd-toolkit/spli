@@ -228,6 +228,90 @@ check_version_is_valid_semver: the version is set at build time
 
 It was called `spli inspect` before 2.3; that name still works.
 
+## GitHub Actions
+
+spli needs no config file in a workflow: it reads the accounts from the
+environment. Store them as
+[secrets](https://docs.github.com/en/actions/security-for-github-actions/security-guides/using-secrets-in-github-actions)
+of the repository, here `SPLUNKBASE_USERNAME` and `SPLUNKBASE_PASSWORD`.
+
+This workflow validates the app with AppInspect on every pull request, keeps
+the HTML report, and publishes the package on Splunkbase when a tag is pushed:
+
+```yaml
+# .github/workflows/app.yml
+name: app
+on:
+  pull_request:
+  push:
+    tags: ["*"]
+
+jobs:
+  app:
+    runs-on: ubuntu-latest
+    env:
+      SPLUNKBASE_USERNAME: ${{ secrets.SPLUNKBASE_USERNAME }}
+      SPLUNKBASE_PASSWORD: ${{ secrets.SPLUNKBASE_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install spli
+        run: curl -sSL https://raw.githubusercontent.com/cicd-toolkit/spli/master/scripts/install | bash
+
+      - name: Package the app
+        run: tar -czf my_app.tgz my_app
+
+      - name: Validate with AppInspect
+        run: spli appinspect --app my_app.tgz --included-tags cloud
+
+      - name: Keep the AppInspect report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: appinspect-report
+          path: AppInspect_response.html
+          if-no-files-found: ignore
+
+      - name: Publish on Splunkbase
+        if: github.ref_type == 'tag'
+        run: spli splunkbase publish my_app.tgz
+```
+
+The install script puts the latest release for the runner's system and
+architecture, Linux or macOS, in `/usr/local/bin`.
+
+`spli appinspect` exits with an error when a check fails that
+`.appinspect_api.expect.yaml` does not list, which fails the job. `spli
+splunkbase publish` reads `splunkbase.yaml` from the repository; it submits an
+app that is still a draft, which cannot be undone, so pass `--submit=false`
+until the listing is ready.
+
+The progress goes to the standard error and the result to the standard output,
+so a step can hand a value to the following ones:
+
+```yaml
+      - name: Publish on Splunkbase
+        id: publish
+        run: echo "release=$(spli splunkbase publish my_app.tgz --jsonpath release)" >> "$GITHUB_OUTPUT"
+      - run: echo "Published release ${{ steps.publish.outputs.release }}"
+```
+
+Secrets are not passed to workflows that run for a pull request from a fork,
+so the AppInspect step fails there for lack of an account.
+
+To install the package on a Splunk instance the runner can reach, set the
+instance the same way:
+
+```yaml
+      - name: Install the app on Splunk
+        env:
+          SPLUNK_HOST: splunk.example.com
+          SPLUNK_PROTOCOL: https
+          SPLUNK_USERNAME: ${{ secrets.SPLUNK_USERNAME }}
+          SPLUNK_PASSWORD: ${{ secrets.SPLUNK_PASSWORD }}
+        run: spli app upload my_app.tgz --upgrade
+```
+
 ## Development
 
 ```
