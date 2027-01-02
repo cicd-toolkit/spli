@@ -21,7 +21,7 @@ jobs:
 
     # The linter must be built with a Go at least as new as the one in go.mod.
     - name: Lint
-      uses: golangci/golangci-lint-action@v9
+      uses: golangci/golangci-lint-action@v10
       with:
         version: v2.16.0
 
